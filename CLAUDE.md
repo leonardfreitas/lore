@@ -184,7 +184,7 @@ README.md          ← the front page
 docs/              ← Lore's own documents: what is in force. Index in docs/README.md
 .lore-templates/  ← the knowledge base. Copied into a project's .lore/
 templates/         ← runnable skeletons, one per type
-engine/            ← the engine: what `lore new`, `init`, `sync`, `check`, `add`, `db`, `clean` and `learn` do
+engine/            ← the engine: what `lore new`, `init`, `sync`, `check`, `add`, `db` and `clean` do
 cli/               ← the `lore` command over the engine, which the AI runs in a terminal
 desktop/           ← Lore Desktop, in Electron, over the same engine; its own AGENTS.md says how it is built
 ```

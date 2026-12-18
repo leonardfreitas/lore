@@ -1,12 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowUpRight, FolderInput, FolderPlus, GraduationCap, Plus, Trash2 } from 'lucide-react'
+import { ArrowUpRight, FolderInput, FolderPlus, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { CheckResult, LearnResult, Project } from '../../shared/ipc.ts'
+import type { CheckResult, Project } from '../../shared/ipc.ts'
 import { BookMark } from '../components/brand.tsx'
 import { CheckTags } from '../components/check.tsx'
 import { EnvironmentBanner } from '../components/environment-banner.tsx'
 import { GitBadge } from '../components/git-badge.tsx'
-import { PromptCard } from '../components/prompt-card.tsx'
 import { Button, buttonClass, Notice, PageHeader, Tag } from '../components/ui.tsx'
 import { useT } from '../i18n/i18n.tsx'
 import { refreshProjects, useProjects } from '../use-projects.ts'
@@ -34,41 +33,6 @@ function Shape({ project, checked }: { project: Project; checked?: CheckResult }
   )
 }
 
-/** What `lore learn` came to: its prompt for Lore's clone, that nothing was new, or why it failed. */
-function Learning({ result }: { result: LearnResult }) {
-  const t = useT()
-
-  if (!result.ok) {
-    return <Notice tone="error">{result.message}</Notice>
-  }
-
-  const { learned } = result
-
-  return (
-    <>
-      {learned.warnings.map((warning) => (
-        <Notice key={warning} tone="warning">
-          {warning}
-        </Notice>
-      ))}
-      {learned.prompt === undefined ? (
-        <Notice>{t.projects.learnNothing}</Notice>
-      ) : (
-        <PromptCard
-          // A new prompt replaces the card, which keeps the text it was first given.
-          key={learned.prompt}
-          prompt={learned.prompt}
-          title={t.projects.learnTitle}
-          hint={t.projects.learnHint(
-            learned.lessons.map((lesson) => lesson.name).join(', '),
-            learned.clone,
-          )}
-        />
-      )}
-    </>
-  )
-}
-
 function Empty() {
   const t = useT()
 
@@ -93,8 +57,6 @@ export function Projects() {
   const [error, setError] = useState<string>()
   // A folder "Add folder" picked that holds no Lore: offered `lore init`, never adopted unasked.
   const [adoptable, setAdoptable] = useState<string>()
-  const [learning, setLearning] = useState(false)
-  const [learned, setLearned] = useState<LearnResult>()
   // `lore check` in every project found, each company fetched once; run again when the list changes.
   const [checks, setChecks] = useState<Record<string, CheckResult>>({})
   const navigate = useNavigate()
@@ -129,15 +91,6 @@ export function Projects() {
     }
   }
 
-  const learn = async () => {
-    setLearning(true)
-    try {
-      setLearned(await window.lore.projects.learn())
-    } finally {
-      setLearning(false)
-    }
-  }
-
   return (
     <main className="mx-auto max-w-4xl px-10 pb-16">
       <PageHeader
@@ -146,12 +99,6 @@ export function Projects() {
         description={t.projects.description}
         actions={
           <>
-            {projects !== undefined && projects.length > 0 && (
-              <Button onClick={learn} disabled={learning}>
-                <GraduationCap />
-                {learning ? t.projects.learning : t.projects.learn}
-              </Button>
-            )}
             <Button onClick={add}>
               <FolderPlus />
               {t.projects.addFolder}
@@ -188,7 +135,6 @@ export function Projects() {
             {t.projects.adoptable(adoptable)}
           </Notice>
         )}
-        {learned !== undefined && <Learning result={learned} />}
       </div>
 
       <div className="mt-6">

@@ -195,7 +195,7 @@ function warningFor(app: Found, stack: Stack): string | undefined {
   return `${where} is built with ${stack.stack}, and Lore's ${app.type} conventions with ${expected}. They become where it is going; the framework itself changes only when you ask (.lore/core/adoption.md).`
 }
 
-/** A project's name: its package.json's without a scope, or its folder's. `lore learn` keys its record by it. */
+/** A project's name: its package.json's without a scope, or its folder's. */
 export function projectNameOf(root: string, manifest = readManifest(root)): string {
   return (manifest?.name ?? basename(root)).replace(/^@[^/]+\//, '')
 }

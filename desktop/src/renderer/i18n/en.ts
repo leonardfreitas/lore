@@ -59,12 +59,6 @@ export const en = {
     remove: 'Remove',
     adoptable: (path: string) => `${path} has no Lore yet.`,
     adoptHere: 'Install Lore here',
-    learn: 'Learn',
-    learning: 'Learning…',
-    learnTitle: 'What the projects decided',
-    learnHint: (names: string, clone: string) =>
-      `Read the .context/ of ${names}, and recorded it in learned.json. Paste this into an assistant in a session opened in Lore's clone, ${clone}.`,
-    learnNothing: 'Nothing new in .context/ since the last learn.',
   },
   company: {
     screen: 'Company',

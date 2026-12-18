@@ -146,13 +146,6 @@ export const COMMANDS: CommandHelp[] = [
     options: [{ flag: '--skip-install', description: 'Do not run pnpm install' }, JSON_OPTION],
   },
   {
-    name: 'learn',
-    usage: 'lore learn [path...]',
-    summary:
-      "Hand Lore's assistant what each project's .context/ decided since its last learn, to propose what joins Lore's conventions; the projects are only read, and learned.json in Lore's clone records what was read, so it needs one",
-    options: [JSON_OPTION],
-  },
-  {
     name: 'company',
     usage: 'lore company init <folder> --name <company> | lore company use <address>',
     summary:

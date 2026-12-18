@@ -52,7 +52,6 @@ const bridge: Bridge = {
     company: () => ipcRenderer.invoke(CHANNELS.projectsCompany),
     check: (path) => ipcRenderer.invoke(CHANNELS.projectsCheck, path),
     checkAll: () => ipcRenderer.invoke(CHANNELS.projectsCheckAll),
-    learn: () => ipcRenderer.invoke(CHANNELS.projectsLearn),
     remove: (path: string) => ipcRenderer.invoke(CHANNELS.projectsRemove, path),
     reveal: (path: string) => ipcRenderer.invoke(CHANNELS.projectsReveal, path),
     openers: () => ipcRenderer.invoke(CHANNELS.projectsOpeners),
