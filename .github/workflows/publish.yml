@@ -1,0 +1,37 @@
+name: Publish
+
+# A release, tagged v<version> on main, publishes the `lore` command to npm as @leonardfreitas/lore. npm trusts this
+# workflow by its file name, publish.yml, set in the package's settings on npmjs.com: no token is kept anywhere, and
+# the package carries provenance on its own. The first version was published by hand, since a package must exist
+# before it can trust a workflow.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+      # No cache: what a release publishes is built from nothing a cache could have carried in.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # The tag names the version the repository holds, and trusted publishing needs npm 11.5.1 or later.
+      - name: The tag and npm fit
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
+      - run: node cli/scripts/package.mjs
+      - run: npm publish dist/package --access public
