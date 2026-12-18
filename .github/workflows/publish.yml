@@ -42,5 +42,6 @@ jobs:
           if npm view "@leonardfreitas/lore@$version" version > /dev/null 2>&1; then
             echo "@leonardfreitas/lore@$version is on npm already."
           else
-            npm publish dist/package --access public
+            # With ./, a folder: npm reads dist/package as a GitHub repository, owner and name.
+            npm publish ./dist/package --access public
           fi
