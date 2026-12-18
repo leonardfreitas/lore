@@ -1,0 +1,292 @@
+name: CI
+
+# A pull request runs the Linux checks of the engine, the CLI and the Desktop: minutes of a private repository's
+# allowance. The rest, which generates and installs whole projects and runs Windows, is started by hand from the
+# Actions tab before a version.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# The Desktop's tests run on Node, never inside Electron, so no job needs Electron's own binary.
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    # A hang fails the job in minutes rather than at GitHub's six-hour limit.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install
+      # The engine, the CLI and the Desktop, each with its own checks.
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  generated:
+    if: github.event_name == 'workflow_dispatch'
+    # Explicit, because the rulesets require these names and a matrix key added later would change the default.
+    name: generated (${{ matrix.name }}, ${{ matrix.types }}, ${{ matrix.architecture }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Speaking its languages from messages with only its base, as a project that will add one later.
+          - name: an-api
+            types: api
+            architecture: alone
+            languages: --multi-language --languages en
+            flags: --sign-in password --no-email
+          # One language each, its words written where they are shown, in a language other than English.
+          - name: a-web
+            types: web
+            architecture: alone
+            languages: --single-language --languages pt-BR
+          - name: a-mobile
+            types: mobile
+            architecture: alone
+            languages: --single-language --languages es-419
+          - name: a-next-web
+            types: web:next
+            architecture: alone
+            languages: --single-language --languages pt-BR
+          - name: an-astro-web
+            types: web:astro
+            architecture: alone
+            languages: --single-language --languages es-419
+          # One type laid out as a workspace, and the one multi-tenant project. Its API alone speaks the workspace's
+          # languages from their package, with a base other than English.
+          - name: a-tenant-workspace
+            types: api
+            architecture: monorepo
+            tenancy: --multi-tenant
+            languages: --multi-language --languages es-419,en
+            flags: --sign-in password --email
+          # The one project with MCP: every other one proves the templates run with it cut out. It speaks every language.
+          - name: everything
+            types: api,web,mobile
+            architecture: monorepo
+            languages: --multi-language --languages en,pt-BR,es-419
+            flags: --app site=web:next --app press=web:astro --app jobs=worker:lambda --mcp --sign-in password,email-code --email --social google,apple
+          # No password at all: a code by email or by text is the only way in beside the providers, on every client. No
+          # English either: Portuguese is the base, Spanish beside it.
+          - name: by-code
+            types: api,web,mobile
+            architecture: monorepo
+            languages: --multi-language --languages pt-BR,es-419
+            flags: --app site=web:next --app press=web:astro --app cron=worker:vps --no-mcp --sign-in email-code,phone-code --social google,apple
+          # Apps named on purpose: a renamed api, and a second web on each framework, each verified, the api trusting
+          # every one. One language, so a workspace without the languages' package is proved too.
+          - name: named-apps
+            types: web
+            architecture: monorepo
+            languages: --single-language --languages pt-BR
+            flags: --app server=api --app backoffice=web --app site=web:next --app blog=web:next --app press=web:astro --app guide=web:astro --no-mcp --sign-in password --email --social google
+          # The staff open the accounts: no sign-up and no deleting one's own, a first admin made by the API's command,
+          # on every client. English alone.
+          - name: staff
+            types: api,web,mobile
+            architecture: monorepo
+            languages: --single-language --languages en
+            flags: --app site=web:next --app press=web:astro --no-mcp --accounts staff --email
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install
+      # The layout always comes from the matrix: one type needs --alone or --monorepo, several accept --monorepo.
+      - name: Generate ${{ matrix.name }}
+        run: node ${{ github.workspace }}/cli/src/cli.ts new ${{ matrix.name }} --types ${{ matrix.types }} --${{ matrix.architecture }} ${{ matrix.tenancy || '--single-tenant' }} ${{ matrix.languages || '--single-language --languages en' }} ${{ matrix.flags }}
+        working-directory: ${{ runner.temp }}
+      # A workspace grows by one web app, installed and formatted as lore add does it, before it is verified.
+      - name: Add an app to ${{ matrix.name }}
+        if: matrix.architecture == 'monorepo'
+        run: node ${{ github.workspace }}/cli/src/cli.ts add web portal
+        working-directory: ${{ runner.temp }}/${{ matrix.name }}
+      - name: Verify ${{ matrix.name }}
+        run: >
+          node cli/scripts/verify.mjs ${{ runner.temp }}/${{ matrix.name }}
+          --types ${{ matrix.types }} --architecture ${{ matrix.architecture }}
+
+  floor:
+    if: github.event_name == 'workflow_dispatch'
+    # The Node floor that engines promises: the CLI runs from its sources there, as it does for the user, and the project
+    # it generates passes the same verification as the matrix above.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.23.4
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install
+      - name: Generate on the floor
+        run: node ${{ github.workspace }}/cli/src/cli.ts new floor --types api,web --single-tenant --single-language --languages en --no-mcp --sign-in password --no-email --no-social
+        working-directory: ${{ runner.temp }}
+      - name: Verify on the floor
+        run: >
+          node cli/scripts/verify.mjs ${{ runner.temp }}/floor
+          --types api,web --architecture monorepo
+
+  # The installer, as a person runs it, on each system: it clones this commit (in place of GitHub, which a
+  # runner has no credentials for), installs, puts `lore` on the PATH and builds Lore Desktop into its place. Running it a
+  # second time is the update, with nothing newer to go to.
+  installer:
+    if: github.event_name == 'workflow_dispatch'
+    name: installer (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    # The installer builds Lore Desktop, which needs Electron's binary.
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: ''
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # No pnpm yet: the installer brings it through corepack, as on a person's machine.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Where Lore goes
+        shell: bash
+        run: |
+          echo "LORE_HOME=$RUNNER_TEMP/lore" >> "$GITHUB_ENV"
+          echo "LORE_BIN=$RUNNER_TEMP/bin" >> "$GITHUB_ENV"
+      - name: Install
+        if: runner.os != 'Windows'
+        run: sh install.sh --source "$GITHUB_WORKSPACE" --ref "$GITHUB_SHA"
+      - name: Install
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./install.ps1 -Source $env:GITHUB_WORKSPACE -Ref $env:GITHUB_SHA
+      - name: Update, with nothing newer
+        if: runner.os != 'Windows'
+        run: sh "$LORE_HOME/install.sh" --update
+      - name: Update, with nothing newer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& "$env:LORE_HOME/install.ps1" -Update'
+      - name: The command and the app are in place
+        if: runner.os != 'Windows'
+        run: |
+          test "$("$LORE_BIN/lore" version)" = "$(node -p "require('./package.json').version")"
+          if [ "$RUNNER_OS" = macOS ]; then test -d "/Applications/Lore Desktop.app"; else test -x "$HOME/.local/share/lore-desktop/lore-desktop"; fi
+      - name: The command and the app are in place
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $expected = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $actual = & "$env:LORE_BIN/lore.cmd" version
+          if ($actual -ne $expected) { throw "lore version printed $actual, not $expected" }
+          if (-not (Test-Path "$env:LOCALAPPDATA/Lore/Desktop/Lore Desktop.exe")) { throw 'Lore Desktop is not in place' }
+
+  # Windows, natively: the project in a Windows folder, run by the Windows Node and pnpm.
+  repository-windows:
+    if: github.event_name == 'workflow_dispatch'
+    name: repository (windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install
+      # The engine, the CLI and the Desktop, each with its own checks.
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  generated-windows:
+    if: github.event_name == 'workflow_dispatch'
+    name: generated windows (${{ matrix.name }}, ${{ matrix.types }}, ${{ matrix.architecture }})
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: a-web
+            types: web
+            architecture: alone
+          - name: a-mobile
+            types: mobile
+            architecture: alone
+          - name: a-next-web
+            types: web:next
+            architecture: alone
+          - name: an-astro-web
+            types: web:astro
+            architecture: alone
+          # The runner's Docker runs Windows containers only, where postgres:18-alpine cannot: verify.mjs builds the
+          # api and says it skipped its tests, migration and start.
+          - name: an-api
+            types: api
+            architecture: alone
+            flags: --sign-in password --email
+          # Every client in one workspace, which is the deepest tree `pnpm dev` starts.
+          - name: clients
+            types: web,mobile
+            architecture: monorepo
+            flags: --app site=web:next --app press=web:astro
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install
+      - name: Generate ${{ matrix.name }}
+        run: node ${{ github.workspace }}/cli/src/cli.ts new ${{ matrix.name }} --types ${{ matrix.types }} --${{ matrix.architecture }} --single-tenant ${{ matrix.languages || '--single-language --languages en' }} ${{ matrix.flags }}
+        working-directory: ${{ runner.temp }}
+      # A workspace grows by one web app, installed and formatted as lore add does it, before it is verified.
+      - name: Add an app to ${{ matrix.name }}
+        if: matrix.architecture == 'monorepo'
+        run: node ${{ github.workspace }}/cli/src/cli.ts add web portal
+        working-directory: ${{ runner.temp }}/${{ matrix.name }}
+      - name: Verify ${{ matrix.name }}
+        run: >
+          node cli/scripts/verify.mjs ${{ runner.temp }}/${{ matrix.name }}
+          --types ${{ matrix.types }} --architecture ${{ matrix.architecture }}
+      - name: Ctrl+C on pnpm dev stops every process and frees every port
+        if: ${{ !contains(matrix.types, 'api') }}
+        # verify-dev.mjs stops itself after nine minutes; this is the bound if even that fails.
+        timeout-minutes: 12
+        run: node cli/scripts/verify-dev.mjs ${{ runner.temp }}/${{ matrix.name }}

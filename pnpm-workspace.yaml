@@ -1,0 +1,19 @@
+# The engine, the command over it and the Desktop. templates/ holds packages too, but each is a project skeleton the
+# engine copies, never a member of this workspace.
+packages:
+  - engine
+  - cli
+  - desktop
+
+# Electron Forge packages node_modules as npm lays them out; pnpm's symlinked store breaks that.
+nodeLinker: hoisted
+# @electron/rebuild (used by Forge) depends on @electron/node-gyp straight from a git repository.
+blockExoticSubdeps: false
+# electron downloads its binary; fs-xattr and macos-alias are native parts of appdmg, which the dmg maker uses to
+# lay out the disk image; electron-winstaller, behind the Squirrel.Windows maker, copies the 7-Zip of the host's arch
+# into place.
+allowBuilds:
+  electron: true
+  electron-winstaller: true
+  fs-xattr: true
+  macos-alias: true

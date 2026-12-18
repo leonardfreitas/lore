@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  The project's worker: the work its API does on a schedule, as Lambda functions that call the API's internal
+  routes. It holds no database credential, so a function that scales cannot spend the database's connections.
+
+Parameters:
+  EnvType:
+    Type: String
+    Description: Environment type
+    AllowedValues:
+      - staging
+      - production
+      - dev
+    Default: dev
+
+  ApiUrl:
+    Type: String
+    Description: Where the API is reached from the internet, as https://api.example.com
+
+  WorkerToken:
+    Type: String
+    Description: The API's WORKER_TOKEN, which its internal routes answer
+    NoEcho: true
+
+  PruneScheduleState:
+    Type: String
+    Description: >
+      Whether the daily prune runs. Deploy a new environment with DISABLED, invoke the function once by hand to see
+      what it does, and only then set ENABLED. Doubles as the way to pause it without deleting the stack.
+    AllowedValues:
+      - ENABLED
+      - DISABLED
+    Default: DISABLED
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Timeout: 60
+    MemorySize: 256
+    LoggingConfig:
+      LogFormat: JSON
+      ApplicationLogLevel: INFO
+      SystemLogLevel: INFO
+    Environment:
+      Variables:
+        API_URL: !Ref ApiUrl
+        WORKER_TOKEN: !Ref WorkerToken
+
+Resources:
+  # Once a day at 03:00 UTC. The API deletes what ended long ago; a missed day is caught up by the next run.
+  PruneSessionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-prune-sessions"
+      # What `pnpm build` bundled: one .mjs per handler, with everything it imports inside it.
+      CodeUri: dist/
+      Handler: prune-sessions.handler
+      Events:
+        Daily:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 3 * * ? *)
+            Name: !Sub "${AWS::StackName}-prune-sessions"
+            Description: Delete the sessions that ended more than thirty days ago
+            State: !Ref PruneScheduleState

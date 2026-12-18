@@ -1,0 +1,58 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!dist", "!coverage", "!migrations"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      // tsyringe injects by the emitted constructor type; `import type` erases it and breaks injection silently.
+      "style": { "useImportType": "off" },
+      // A file that only re-exports is how an invisible import cycle forms.
+      "performance": { "noBarrelFile": "error" }
+    }
+  },
+  // The base's first rule (.lore/base/database/entities.md): the domain imports neither the ORM, nor the HTTP
+  // framework, nor the infrastructure. It may import only what this list names; widening it is a company's decision.
+  "overrides": [
+    {
+      "includes": ["src/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@mikro-orm/core": {
+                    "allowImportNames": ["Ref", "ref", "Collection"],
+                    "message": "The domain takes from the ORM only the types of a relation: Ref, ref and Collection."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!zod",
+                      "!tsyringe",
+                      "!@mikro-orm/core",
+                      "!@/domain/**",
+                      "!@/i18n/**",
+                      "!@app/i18n"
+                    ],
+                    "message": "The domain imports neither the ORM, nor the HTTP framework, nor the infrastructure."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" },
+    // Ports are injected with `@inject(TOKEN)` on constructor parameters; Biome cannot parse those without this.
+    "parser": { "unsafeParameterDecoratorsEnabled": true }
+  }
+}

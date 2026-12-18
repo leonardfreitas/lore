@@ -1,0 +1,8 @@
+# The worker on its host: restarted when it stops or the machine reboots, its settings from the .env deploy.sh copied.
+services:
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    # Docker's stop reaches Node as SIGTERM, which src/main.ts answers by stopping its jobs.
+    init: true

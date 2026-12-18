@@ -1,0 +1,317 @@
+// Every word the interface shows, in English. Every other dictionary is typed by this one, so a key missing there
+// breaks the build. Lore's own terms (api, web, monorepo, alone, single-tenant, the commands) are never translated.
+
+export const en = {
+  common: {
+    terminal: 'Terminal',
+    showTerminal: 'Show terminal',
+    hideTerminal: 'Hide terminal',
+    copy: 'Copy',
+    copied: 'Copied',
+    cancel: 'Cancel',
+    working: 'Working',
+  },
+  nav: {
+    projects: 'Projects',
+    newProject: 'New project',
+    installExisting: 'Install in existing project',
+    thisMachine: 'This machine',
+    company: 'Company',
+    openAProject: 'Open a project',
+    noneYet: 'None yet.',
+    language: 'Language',
+    followSystem: 'Follow the system',
+  },
+  banner: {
+    nodeMissing: 'Node was not found on this machine, so nothing can run.',
+    notReady: (missing: string) => `Not ready: ${missing}.`,
+    seeChecks: 'See the checks',
+  },
+  cli: {
+    version: (version: string) => `Lore ${version}, built into this app from its repository.`,
+  },
+
+  loreUpdate: {
+    checking: 'Looking for a new release of Lore...',
+    current: 'This is the latest release.',
+    development: (clone: string) =>
+      `Built from a working copy, ${clone}: update it with git, and build the app again.`,
+    unreachable:
+      'GitHub did not answer, so whether there is a new release is unknown. Check the connection, and that Git is signed in to GitHub.',
+    available: (version: string) =>
+      `Lore ${version} is out. Updating builds it while this app keeps running.`,
+    action: 'Update Lore',
+    running: 'Updating...',
+    runningLabel: 'Updating Lore',
+    built: (version: string) => `Lore ${version} is ready. Restart to open it.`,
+    restart: 'Restart',
+    failed: 'The update failed, and Lore stays as it was. The terminal shows why.',
+  },
+
+  projects: {
+    eyebrow: 'Workspace',
+    description: 'Every project here follows the conventions in its .lore/.',
+    addFolder: 'Add folder',
+    emptyTitle: 'No projects yet',
+    emptyBefore: 'Create one, or add a folder that holds a',
+    notFound: 'not found',
+    open: 'Open',
+    remove: 'Remove',
+    adoptable: (path: string) => `${path} has no Lore yet.`,
+    adoptHere: 'Install Lore here',
+    learn: 'Learn',
+    learning: 'Learning…',
+    learnTitle: 'What the projects decided',
+    learnHint: (names: string, clone: string) =>
+      `Read the .context/ of ${names}, and recorded it in learned.json. Paste this into an assistant in a session opened in Lore's clone, ${clone}.`,
+    learnNothing: 'Nothing new in .context/ since the last learn.',
+  },
+  company: {
+    screen: 'Company',
+    fetching: "Fetching the company's rules…",
+    none: 'No default company on this machine. Set one in a terminal:',
+    rules: 'Rules',
+    noRules: "No rules of its own yet: Lore's hold.",
+    replaces: "replaces Lore's",
+    added: 'its own',
+    decisions: 'Decisions',
+    noDecisions: 'No decision yet.',
+    propose: 'Propose a decision',
+    proposeHint:
+      'Written in your working copy, on a branch of its own, with a prompt for your assistant to change the rules there. Pushing and the pull request are yours.',
+    noCopy: "No working copy of the company's repository chosen yet.",
+    chooseCopy: 'Choose working copy',
+    changeCopy: 'Change',
+    title: 'Title',
+    titlePlaceholder: 'Pagination by cursor',
+    decided: 'What was decided',
+    options: 'Options weighed',
+    why: 'Why',
+    rulesChanged: 'Rules it changes',
+    rulesChangedHint:
+      'One per line, under .lore/company/, as defaults/api/pagination.md. Left empty, the assistant names them.',
+    proposeButton: 'Propose',
+    proposing: 'Proposing…',
+    proposed: (file: string, branch: string) => `Wrote ${file}, committed on ${branch}.`,
+    promptTitle: 'Change the rules',
+    another: 'Propose another',
+    promptHint: (copy: string) =>
+      `Paste this into an assistant in a session opened in ${copy}. It changes the rules on the same branch.`,
+    projects: 'Projects',
+    noProjects: 'The company lists no project yet.',
+    notHere: 'not on this machine',
+    presets: 'Presets',
+    noPresets: 'No preset yet.',
+  },
+  check: {
+    title: 'Check',
+    hint: "What lore check finds: a file of Lore's edited by hand fails it, and the rest is only told.",
+    checking: 'Checking…',
+    again: 'Check again',
+    clean: 'Nothing to report: .lore/ is as Lore wrote it.',
+    company: (name: string) => `Follows ${name}'s rules`,
+    exceptionsTitle: 'Exceptions',
+    failed: 'check failed',
+    edited: 'edited by hand',
+    behind: (count: number) => `${count} behind`,
+    exceptions: (count: number) => (count === 1 ? '1 exception' : `${count} exceptions`),
+    notListed: 'not listed',
+  },
+  project: {
+    eyebrow: 'Projects /',
+    eyebrowMissing: 'Project',
+    missingTitle: 'Not in the list',
+    missingBody: 'This project is no longer in the list.',
+    back: 'Back to projects',
+    conventions: 'Conventions',
+    /** The file manager, by the name each system gives it. */
+    fileManager: (platform: string): string =>
+      platform === 'darwin' ? 'Finder' : platform === 'win32' ? 'File Explorer' : 'Files',
+    apps: 'Apps',
+    addApp: 'Add app',
+    addAppType: 'Type',
+    addAppFramework: 'Framework',
+    addAppName: 'Name',
+    addAppHint:
+      'Left empty, the app is named after its type. It gets the next free port and its own pnpm script.',
+    addAppConfirm: 'Add',
+    adding: 'Adding…',
+    addingLabel: 'Adding the app',
+    madeBefore: (version: string) => `made before Lore ${version}`,
+    base: 'base',
+    adopted: 'adopted',
+    adoptedTitle:
+      'Built before Lore: its assistant brings it to the conventions a request at a time.',
+    promptAgain: 'Prompt to start an assistant',
+    madeBeforeTitle: (since: string, current: string) =>
+      `Lore records its version since ${since}; this app runs ${current}.`,
+    older: (made: string, current: string) => `Lore ${made} · this app runs ${current}`,
+    olderTitle: (made: string) => `Templates and conventions may have changed since ${made}.`,
+    made: (version: string) => `Lore ${version}`,
+  },
+  git: {
+    detached: 'detached',
+    changes: (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`,
+  },
+  newProject: {
+    description:
+      'Every question the CLI would ask, answered here. The code and its .lore/ arrive together.',
+    where: 'Where it goes',
+    name: 'Name',
+    nameHint: 'Lowercase, with dashes.',
+    folder: 'Folder',
+    chooseFolder: 'Choose a folder…',
+    what: 'What it has',
+    types: {
+      api: 'An HTTP API, with sign-in and a database',
+      web: 'An app in the browser, signed in',
+      mobile: 'An Expo app for iOS and Android',
+      worker: 'Work the API does on a schedule, on AWS Lambda or a host of your own',
+    },
+    framework: 'Web framework',
+    frameworkHint: 'The same sign-in on each; the choice is what the web app is for.',
+    frameworks: {
+      vite: { label: 'Vite + React', hint: 'An app behind a sign-in, fastest to develop; no SEO' },
+      next: {
+        label: 'Next.js',
+        hint: 'SEO and a full app: public pages rendered on the server, React throughout',
+      },
+      astro: {
+        label: 'Astro + React',
+        hint: 'Content first, as in a blog, docs or marketing, with little JavaScript',
+      },
+    },
+    shaped: 'How it is shaped',
+    shape: 'Shape',
+    severalTypes: 'Several apps always make a workspace.',
+    advanced: 'Advanced options',
+    advancedHint:
+      'Rename an app, or add another web app on any framework. Each name becomes its folder under apps/, its package and its pnpm script.',
+    appName: (type: string) => `Name of the ${type} app`,
+    addApp: (type: string) => `Add a ${type}`,
+    removeApp: 'Remove this app',
+    company: 'Company',
+    companyFetching: "Fetching the company's rules…",
+    companyFollow: 'Rules',
+    companyDefault: 'Default company',
+    companyNone: 'No company',
+    companyHint: "The project follows the company's rules, at the commit below.",
+    companyNoneHint: "The project follows Lore's rules alone.",
+    preset: 'Preset',
+    presetNone: 'None',
+    presetHint: 'Fills the answers below; any of them can still change.',
+    presetLeft: (apps: string) =>
+      `The preset also holds ${apps}, which this form does not make: add it to the project afterwards.`,
+    tenancy: 'Tenancy',
+    languages: 'Languages',
+    languagesHint:
+      'One language writes its words where they are shown; several keep them in messages, one file per language.',
+    language: 'Language',
+    baseLanguage: 'Base language',
+    baseLanguageHint:
+      "What every other one is checked against, and spoken when none of a person's fits.",
+    otherLanguages: 'Other languages',
+    otherLanguagesHint:
+      'None ticked is the base alone for now: another is a file and its translation later.',
+    mcp: 'Let AI assistants use the API through MCP, signed in as the user.',
+    accountsTitle: 'Accounts',
+    accountsSelf: 'Each person',
+    accountsStaff: 'The staff',
+    accounts: {
+      self: 'People open their own account, by signing up or by signing in the first time.',
+      staff:
+        'The staff open every account, with a temporary password: no sign-up, password sign-in alone, roles, and a command for the first admin.',
+    },
+    signInTitle: 'Sign-in',
+    signIn: 'How people get into their account. Tick one or more.',
+    signInNone: 'Tick at least one way to sign in.',
+    methods: {
+      password: { label: 'Password', hint: 'An email and a password, chosen at sign-up.' },
+      'email-code': {
+        label: 'Email code',
+        hint: 'A 6-digit code sent by email; the first one creates the account.',
+      },
+      'phone-code': {
+        label: 'Phone code',
+        hint: 'A 6-digit code sent by SMS; needs a paid SMS provider in production.',
+      },
+    },
+    emailTitle: 'Email',
+    email: 'Verify email addresses and reset passwords, with a code the API sends.',
+    socialTitle: 'Social sign-in',
+    social: 'Sign in through a provider, besides the ways above. None ticked means none.',
+    providers: { google: 'Google', apple: 'Apple' },
+    createdWithWarnings: (name: string) =>
+      `Created ${name}. Read what Lore warns about before going on:`,
+    continue: 'Go to projects',
+    create: 'Create project',
+    creating: 'Creating…',
+    preparing: 'Installing dependencies and preparing the project; this takes a while.',
+    creatingLabel: 'Creating the project',
+  },
+  adopt: {
+    title: 'Install in existing project',
+    description:
+      'Lore writes its conventions into the project and changes no code. From then on, its assistant brings the project in, a request at a time.',
+    folder: 'Project folder',
+    reading: 'Reading the project…',
+    found: 'What Lore found',
+    foundHint: 'Correct anything that is wrong; each app keeps the folder it was found in.',
+    foundNone: 'No api, web or mobile app was recognized. Choose what the project holds.',
+    namesHint:
+      'How the conventions name each app. Each one stays in the folder it was found in; a name that matches a found app takes its folder.',
+    conventions: 'These answers choose which conventions apply; nothing in the code changes.',
+    install: 'Install Lore',
+    installing: 'Installing…',
+    done: (name: string) => `Lore's conventions are in ${name}.`,
+    promptTitle: 'Start your assistant',
+    promptHint:
+      'Paste this into your assistant, in this project. It surveys the project against the conventions and changes no code.',
+    openProject: 'Open the project',
+    chooseAnother: 'Choose another folder',
+  },
+  upgrade: {
+    available: (made: string, current: string) =>
+      `Lore ${made} wrote this project, and this app runs ${current}. Upgrading renews its .lore/ and writes what changed in its code, for its assistant to apply, as a commit on a branch of its own.`,
+    action: (version: string) => `Upgrade to ${version}`,
+    running: 'Upgrading…',
+    runningLabel:
+      "Generating the project at both versions; the older one comes from its tag in Lore's clone",
+    upToDate: (version: string) => `This project is already on Lore ${version}.`,
+    done: (from: string, to: string, branch: string, context: number, code?: number) =>
+      `Upgraded from Lore ${from} to ${to} on the branch ${branch}: ${context} conventions changed${code === undefined ? '' : `, ${code} files in code.patch`}.`,
+    promptTitle: 'Apply the upgrade',
+    promptHint:
+      'Paste this into your assistant, in this project. It works from the report in .lore/sync/.',
+    promptAgain: 'Prompt of the last upgrade',
+  },
+  machine: {
+    description: 'Every check comes from the CLI; the Desktop keeps no list of its own.',
+    cli: 'Lore CLI',
+    tools: 'Tools',
+    ready: 'Ready',
+    notReady: 'Not ready',
+    checking: 'Checking…',
+    nodeMissing:
+      'Node was not found. Install Node 22.23.4 or later, then reopen Lore Desktop, or choose where it is.',
+    chooseNode: 'Choose Node…',
+    pathProblem:
+      'Windows did not give the PATH from the registry, so a tool marked missing below may be installed after all. Reopen Lore Desktop to try again.',
+    notNode: 'That file does not run as Node. Choose the node executable itself.',
+    nodeAt: 'at',
+    optional: 'optional',
+    fix: 'Fix what is marked with a cross before creating a project.',
+  },
+  docs: {
+    openInEditor: 'Open in editor',
+  },
+  palette: {
+    label: 'Commands',
+    close: 'Close commands',
+    placeholder: 'Go to a project or a screen…',
+    nothing: 'Nothing matches.',
+    openProject: 'Open project',
+  },
+}
+
+export type Dictionary = typeof en

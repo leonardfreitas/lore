@@ -1,0 +1,24 @@
+{
+  "name": "worker",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild \"src/handlers/*.ts\" --bundle --platform=node --target=node24 --format=esm --outdir=dist --out-extension:.js=.mjs --log-level=warning",
+    "invoke": "esbuild src/invoke.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/invoke.mjs --log-level=warning && node --env-file-if-exists=.env dist/invoke.mjs",
+    "lint": "biome check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.13",
+    "@types/aws-lambda": "8.10.164",
+    "@types/node": "24.13.4",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "4.1.11"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

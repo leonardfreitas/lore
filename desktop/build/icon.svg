@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!--
+    The backdrop of Lore Desktop's app icon: the macOS icon grid's 824 x 824 rounded rectangle, 100 px in from each
+    side of the 1024 canvas, in the night of src/renderer/index.css, with the rune's cyan glowing behind the book.
+    scripts/make-icon.mjs draws build/logo.png, the spellbook, over it and renders the icons from both.
+  -->
+  <title>Lore Desktop</title>
+  <defs>
+    <radialGradient id="night" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#2b1f3f"/>
+      <stop offset="1" stop-color="#16121f"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#4fe3e8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4fe3e8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185.4" ry="185.4" fill="url(#night)"/>
+  <circle cx="512" cy="512" r="400" fill="url(#glow)"/>
+</svg>

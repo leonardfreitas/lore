@@ -1,0 +1,26 @@
+import type { Profile } from '@/domain/users/entities/profile.entity'
+import type { ProfileRepository } from '@/domain/users/repositories/profile.repository'
+
+export class InMemoryProfileRepository implements ProfileRepository {
+  readonly rows = new Map<string, Profile>()
+
+  async findByUserId(userId: string): Promise<Profile | null> {
+    return this.rows.get(userId) ?? null
+  }
+
+  // lore:staff
+  async findByUserIds(userIds: string[]): Promise<Profile[]> {
+    return userIds.flatMap((userId) => this.rows.get(userId) ?? [])
+  }
+  // lore:end-staff
+
+  async save(profile: Profile): Promise<void> {
+    this.rows.set(profile.userId, profile)
+  }
+
+  // lore:self-deletion
+  async deleteByUserId(userId: string): Promise<void> {
+    this.rows.delete(userId)
+  }
+  // lore:end-self-deletion
+}
