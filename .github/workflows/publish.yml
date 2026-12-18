@@ -34,4 +34,13 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
           node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
       - run: node cli/scripts/package.mjs
-      - run: npm publish dist/package --access public
+      # A version npm already holds is left as it is: the first was published by hand, before npm could trust this
+      # workflow, and a run started again finds its version there.
+      - name: Publish
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "@leonardfreitas/lore@$version" version > /dev/null 2>&1; then
+            echo "@leonardfreitas/lore@$version is on npm already."
+          else
+            npm publish dist/package --access public
+          fi

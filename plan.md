@@ -609,6 +609,11 @@ decided in item 6.
    **Built (decisions):** the Company screen, `engine/src/decide.ts`, and the branch checks `lore sync` and a proposal
    share, in `engine/src/branch.ts`. Item 7 is done.
 
+**Released as 1.5.0 (2026-12-18),** the first version on npm, as `@leonardfreitas/lore`: Lore for a company's
+decisions (items 1 to 7), open source in a public repository, `lore learn` removed, and Windows' tests given the time
+they take. Its first publish is the owner's, by hand; from 1.5.0 on, the tag publishes. The CI's full run passed all
+22 jobs on the release branch.
+
 Deploying and sending real email, which were next, wait.
 
 ## Prumo's leftovers
