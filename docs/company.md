@@ -113,7 +113,7 @@ opens a pull request for. It needs a clean work tree, and refuses a branch an ea
 
 Lore writes `.lore/SHA256SUMS` beside what it writes in `.lore/`, in the format `sha256sum` reads, and
 `.github/workflows/lore.yml`, which checks it in each pull request: a file edited, added or removed by hand fails
-it. The CI needs neither Lore nor the company, both private, so it holds no secret. In a project the sums cover all
+it. The CI needs neither Lore nor the company, whose repository is private, so it holds no secret. In a project the sums cover all
 of `.lore/` but `config.json`, where a project adds its languages, and the last sync's report; in the company's
 repository, `.lore/lore/`.
 

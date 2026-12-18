@@ -7,7 +7,7 @@
   "description": "Desktop app for Lore: create, follow and sync Lore projects, and read their rules",
   "main": ".vite/build/main.js",
   "author": "Leonardo Freitas",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "prepare-run": "node scripts/embed-lore.mjs",
     "start": "pnpm prepare-run && electron-forge start",

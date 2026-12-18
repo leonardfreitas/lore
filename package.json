@@ -3,7 +3,7 @@
   "version": "1.4.0",
   "private": true,
   "description": "Scaffolds a TypeScript project and ships it the conventions it follows, in a .lore/ folder any AI assistant reads.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "Leonardo Freitas",
   "type": "module",
   "packageManager": "pnpm@12.3.4",

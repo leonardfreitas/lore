@@ -7,10 +7,10 @@ the conventions it follows, which any AI assistant working in it reads: **the co
 someone's head.**
 
 It also gives those conventions to a project built without it, carries a project from one version to the next, and
-is where what is learned building them accumulates. It is private, for its owner and a few business partners.
+is where what is learned building them accumulates. It is open source, under the [MIT license](LICENSE), for any
+company to use.
 
-Lore was called Prumo. Its history lives in `leonardfreitas/prumo` and, before it, in `stjosephworks/prumo`,
-`prumo-desktop` and `prumo-site`, archived.
+Lore was called Prumo. Its history before this repository was public, and Prumo's, live in private archives.
 
 ## Requirements
 
@@ -28,9 +28,8 @@ included, working on a project inside the WSL filesystem (`\\wsl$` or `\\wsl.loc
 
 ## Installing
 
-Lore is private and comes from this repository, never from a registry. Its installer clones it over HTTPS with the
-credentials Git already has for GitHub (the macOS keychain, Git Credential Manager, or `gh auth login`), so the machine
-needs Git signed in to an account with access to the repository, and Node 22.23.4 or later. Lore Desktop is
+Lore comes from this repository, never from a registry. Its installer clones it over HTTPS, with no account needed,
+so the machine needs Git and Node 22.23.4 or later. Lore Desktop is
 built on the machine, which needs the Xcode Command Line Tools on macOS, `build-essential` and `python3` on Linux, and
 the Visual Studio Build Tools with "Desktop development with C++" on Windows. The installer checks each one, and says
 how to get what is missing.
@@ -259,3 +258,12 @@ read.
 1.0.0 is Lore's first version: every template runs, and every generated project is verified in CI
 before a version. What a generated project looks like keeps changing with what its owner needs, and
 `lore sync` carries a project from one version to the next.
+
+## Contributing
+
+Issues and pull requests are welcome. Lore is opinionated, and its owner decides what goes in:
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says how.
+
+## License
+
+[MIT](LICENSE).

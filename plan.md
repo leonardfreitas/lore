@@ -6,9 +6,11 @@ anything is written.
 
 ## Where things stand
 
-- **One private repository:** `github.com/leonardfreitas/lore`. Its first commit is Prumo's tree at its last merge
-  (`leonardfreitas/prumo`, `ec19c30`), unchanged except for this file. Step 1 is done: every file says Lore, and `v1.0.0`
-  is tagged.
+- **One public repository:** `github.com/leonardfreitas/lore`, open source under the MIT license since 2026-12-18
+  (step 5, "How Lore reaches other companies"). Its first commit is the private repository's tree at its last merge
+  (`ef8ca6e`), unchanged. That repository, with pull requests #1 to #51 and the tags `v1.0.0` to `v1.4.0`, is
+  `leonardfreitas/lore-archive`, private and archived; its own first commit was Prumo's tree (`leonardfreitas/prumo`,
+  `ec19c30`).
 - **Prumo's history** lives in `leonardfreitas/prumo` (1.0.0 and the work after it), and before it in
   `stjosephworks/prumo`, `prumo-desktop` and `prumo-site`, all archived and private.
 - **Layout:**
@@ -19,7 +21,7 @@ anything is written.
   - `docs/` holds what is in force.
 - **No registry:** nothing is published. The CLI runs from its sources, and the Desktop is built from the clone.
 - **Branches:** `main`, plus short `task/`, `fix/`, `chore/`, `docs/` and `refactor/` branches merged by pull request,
-  which the owner merges. Nothing enforces it: a private repository on the free plan has no rulesets.
+  which the owner merges. Nothing enforces it yet.
 - **A release** is the root `package.json` version, merged to `main` and tagged `v<version>`.
 - **CI:** a pull request runs the Linux checks. The template matrix and Windows run by hand
   (`workflow_dispatch`) before a version.
@@ -321,7 +323,16 @@ own organization that every project draws from. What was built stays, except wha
 - The rule the base rests on, that the domain imports neither the ORM nor the HTTP framework, is checked by review
   alone (`api/structure.md`). It needs an automatic check.
 
-**Open, asked when reached:** templates of a company's own; and how Lore reaches other companies, since it is private.
+**Open, asked when reached:** templates of a company's own.
+
+**How Lore reaches other companies, decided on 2026-12-18:**
+1. **Any company, as open source.** This replaces the private Lore of 2026-11-11: anyone may use it.
+2. **A new public repository with the same name and a clean history:** one commit, the tree of the last private merge,
+   authored with GitHub's noreply address. The private repository is `leonardfreitas/lore-archive`, archived.
+3. **The MIT license.**
+4. **The installer stays the way in,** now with no account needed: it clones the public repository at its latest
+   release tag. No registry, and the Desktop is still built on the machine.
+5. **Issues and pull requests are welcome, and the owner decides and merges,** as `CONTRIBUTING.md` says.
 Whether a company may lock a rule (not for now) and the code half of `lore upgrade` (`lore sync` does it) were
 decided in item 6.
 

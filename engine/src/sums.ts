@@ -6,7 +6,7 @@ import { join } from 'node:path'
 // What Lore wrote in `.lore/`, and how a project's CI tells a file edited by hand (plan.md, step 5, item 6). The files
 // of `.lore/` are Lore's and its company's, and nobody edits them. Lore writes `.lore/SHA256SUMS` with them, in the
 // format `sha256sum` reads, so a project's CI checks them with a standard tool, needing neither Lore nor access to the
-// company, both private.
+// company, whose repository is private.
 
 /** The file, in `.lore/`, that lists what Lore wrote there and the SHA-256 of each. */
 export const SUMS = 'SHA256SUMS'

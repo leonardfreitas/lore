@@ -16,7 +16,7 @@
 # just checked out.
 set -eu
 
-# Over HTTPS, with the credentials Git already has for GitHub: the keychain, Git Credential Manager or gh.
+# Over HTTPS, from the public repository: no account is needed.
 REPOSITORY='https://github.com/leonardfreitas/lore.git'
 NODE_FLOOR='22.23.4'
 HOME_DIR="${LORE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/lore}"
@@ -172,12 +172,12 @@ else
       fail "$HOME_DIR has changes of its own: an install is never edited. Undo them, then run this again."
     say "Fetching Lore's releases into $HOME_DIR..."
     git -C "$HOME_DIR" fetch --quiet --tags --force origin ||
-      fail 'GitHub refused the fetch. Check that Git on this machine is signed in to a GitHub account with access to the repository.'
+      fail 'GitHub could not be reached for the fetch. Check that this machine reaches github.com.'
   else
     say "Cloning Lore into $HOME_DIR..."
     mkdir -p "$(dirname "$HOME_DIR")"
     git clone --quiet "$source_url" "$HOME_DIR" ||
-      fail 'GitHub refused the clone. Sign Git in to a GitHub account with access to the repository, as with gh auth login: https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git'
+      fail 'GitHub could not be reached for the clone. Check that this machine reaches github.com.'
   fi
 
   previous=$(git -C "$HOME_DIR" rev-parse HEAD)
