@@ -1,5 +1,6 @@
-# Installs Lore on Windows, and updates it: a clone of the repository at its latest release, the `lore` command on
-# the PATH, and Lore Desktop built on this machine. Download this file from the repository's page and run it once:
+# Installs Lore on Windows, and updates it: a clone of the repository at its latest release, Lore Desktop built on
+# this machine, and the `lore` command, npm's package @leonardfreitas/lore packed from that same release and installed
+# globally, so a machine has one `lore`. Download this file from the repository's page and run it once:
 #
 #   powershell -ExecutionPolicy Bypass -File install.ps1             installs, or brings an install up to the latest release
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Update     the same, on the clone this copy lives in
@@ -9,7 +10,7 @@
 #   -InstallApp -Wait <pid>    once that process is gone, puts the built app in place and opens it
 #
 # For a test: -Source <url or path> clones from there instead of GitHub, -Ref <ref> installs that ref instead of the
-# latest tag, and -SkipDesktop leaves the app out. LORE_HOME and LORE_BIN move the clone and the command.
+# latest tag, and -SkipDesktop leaves the app out. LORE_HOME moves the clone, and npm's own prefix the command.
 # -Resume <commit> is this script handing over to the copy of itself in the release it just checked out.
 param(
   [switch]$Update,
@@ -37,7 +38,8 @@ $Root = if ($env:LORE_HOME) { $env:LORE_HOME } else { Join-Path $env:LOCALAPPDAT
 # The clone's own copy updates the clone it lives in.
 if ($Update) { $Root = $PSScriptRoot }
 $DoneWord = if ($Update) { 'updated' } else { 'installed' }
-$BinDir = if ($env:LORE_BIN) { $env:LORE_BIN } else { Join-Path $env:LOCALAPPDATA 'Lore\bin' }
+# Where installers before 1.5.0 wrote a launcher of their own, which npm's command replaces.
+$OldBinDir = if ($env:LORE_BIN) { $env:LORE_BIN } else { Join-Path $env:LOCALAPPDATA 'Lore\bin' }
 $DesktopDir = Join-Path $env:LOCALAPPDATA 'Lore\Desktop'
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Lore Desktop.lnk'
 # `lore learn` keeps what it read here; an update carries it over instead of calling the clone changed.
@@ -99,6 +101,7 @@ if ($InstallApp) {
 # What Lore needs before anything is downloaded, each said with how to get it.
 if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { Fail 'Git is missing: https://git-scm.com/download/win' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail "Node $NodeFloor or later is missing: https://nodejs.org" }
+if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { Fail 'npm is missing; it comes with Node: https://nodejs.org' }
 
 $nodeVersion = [version]((& node --version).TrimStart('v'))
 if ($nodeVersion -lt $NodeFloor) { Fail "Lore needs Node $NodeFloor or later; this one is $nodeVersion." }
@@ -193,9 +196,7 @@ if ($Resume) {
 
 try {
   $version = (Get-Content (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version
-  $bin = Join-Path $BinDir 'lore.cmd'
-
-  if ($previous -eq $target -and (Test-Path $bin)) {
+  if ($previous -eq $target) {
     Say "Lore $version is installed; bringing its dependencies and the app up to date."
   } else {
     Say "Installing Lore $version..."
@@ -203,27 +204,32 @@ try {
 
   Run { Invoke-Pnpm install --frozen-lockfile } 'Installing the dependencies failed.'
 
-  # The command: a launcher that runs the clone's sources with this Node, so `lore` is always the installed release.
-  # Written in the code page cmd reads, so a folder with an accent in its name stays the same folder.
-  New-Item -ItemType Directory -Force -Path $BinDir -ErrorAction Stop | Out-Null
-  Set-Content -Path $bin -Encoding oem -ErrorAction Stop -Value @(
-    '@echo off',
-    "rem Written by Lore's installer. It runs the release in $Root.",
-    "node `"$Root\cli\src\cli.ts`" %*"
-  )
-
-  $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-  if (-not (($userPath -split ';') -contains $BinDir)) {
-    [Environment]::SetEnvironmentVariable('Path', "$BinDir;$userPath", 'User')
-    Say "$BinDir was added to your PATH; open a new terminal for ``lore`` to be found."
-  }
-
   if (-not $SkipDesktop) {
     Say 'Building Lore Desktop on this machine; this takes a few minutes...'
     $out = Join-Path $Root 'desktop\out'
     if (Test-Path $out) { Remove-Item $out -Recurse -Force -ErrorAction Stop }
     Run { Invoke-Pnpm --filter desktop package } 'Building Lore Desktop failed.'
     if (-not $KeepApp) { Place-App }
+  }
+
+  # The command, last, so a failure before it leaves the one installed: npm's package, packed from this release.
+  Say 'Installing the lore command through npm...'
+  Push-Location $Root
+  try { $tarball = & node cli\scripts\package.mjs } finally { Pop-Location }
+  if ($LASTEXITCODE -ne 0) { throw 'Packing the lore command failed.' }
+  Run { & npm install --global --no-audit --no-fund $tarball } 'Installing the lore command through npm failed.'
+
+  # The launcher an earlier installer wrote, which would stand in front of npm's command.
+  $oldBin = Join-Path $OldBinDir 'lore.cmd'
+  if ((Test-Path $oldBin) -and (Select-String -Path $oldBin -Pattern "Written by Lore's installer" -SimpleMatch -Quiet)) {
+    Remove-Item $oldBin -Force -ErrorAction SilentlyContinue
+  }
+
+  $npmPrefix = (& npm prefix --global | Out-String).Trim()
+  # Either slash, and with or without a trailing one, names the same folder.
+  $same = { param($path) $path.Replace('/', '\').TrimEnd('\') }
+  if (-not (($env:Path -split ';' | ForEach-Object { & $same $_ }) -contains (& $same $npmPrefix))) {
+    Say "npm put ``lore`` in $npmPrefix, which is not on your PATH: add it there for ``lore`` to be found."
   }
 } catch {
   # A failure after the checkout puts the clone back where it was, so `lore` keeps working.

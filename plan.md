@@ -19,7 +19,8 @@ anything is written.
   - `desktop/` is the Electron app, which bundles the engine into its main process.
   - `templates/` and `.lore-templates/` are the skeletons and the conventions they ship.
   - `docs/` holds what is in force.
-- **No registry:** nothing is published. The CLI runs from its sources, and the Desktop is built from the clone.
+- **npm:** the CLI is published as `@leonardfreitas/lore` when a release is tagged, and the Desktop is built from the
+  clone by the installer, which installs that same package (step 5, "The CLI on npm").
 - **Branches:** `main`, plus short `task/`, `fix/`, `chore/`, `docs/` and `refactor/` branches merged by pull request,
   which the owner merges. Nothing enforces it yet.
 - **A release** is the root `package.json` version, merged to `main` and tagged `v<version>`.
@@ -333,6 +334,16 @@ own organization that every project draws from. What was built stays, except wha
 4. **The installer stays the way in,** now with no account needed: it clones the public repository at its latest
    release tag. No registry, and the Desktop is still built on the machine.
 5. **Issues and pull requests are welcome, and the owner decides and merges,** as `CONTRIBUTING.md` says.
+
+**The CLI on npm, decided on 2026-12-18.** It reverses "no registry" in decision 4 above, to make installing simpler:
+1. **The package is `@leonardfreitas/lore`;** the command stays `lore`. The unscoped `lore` was taken.
+2. **Without a clone,** `lore sync` takes an earlier version's CLI from npm, which holds every version from 1.5.0 on, and
+   from the clone's tag before it, which the npm package alone cannot do; `lore learn` needs a clone; `lore
+   self-update` goes through npm.
+3. **CI publishes on a release tag,** through npm's trusted publishing: no token, with provenance. The first version is
+   published by hand by the owner, after which the package is set to trust `publish.yml`.
+4. **One `lore`, npm's:** the installer keeps cloning and building the Desktop, and installs the command as that npm
+   package, packed from the same release, in place of its own launcher.
 Whether a company may lock a rule (not for now) and the code half of `lore upgrade` (`lore sync` does it) were
 decided in item 6.
 

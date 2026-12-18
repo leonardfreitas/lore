@@ -14,10 +14,13 @@ import { validateProjectName } from './names.ts'
 import { CliError } from './output.ts'
 import { loreClone } from './root.ts'
 import { writeSums, writeWorkflow } from './sums.ts'
-import { cliVersion } from './version.ts'
+import { cliVersion, PACKAGE } from './version.ts'
 
-// The first version of Lore, and so the oldest a project can be synced from: each version's CLI comes from its tag.
+// The first version of Lore, and so the oldest a project can be synced from.
 const FLOOR = '1.0.0'
+
+// The first version published to npm: an older one's CLI comes only from its tag in Lore's clone.
+const NPM_FLOOR = '1.5.0'
 
 // Where the last sync's report and prompt live, in a project's `.lore/` or a company's; each sync replaces them, and
 // Git keeps the earlier ones.
@@ -206,9 +209,56 @@ export async function formatLike(root: string, tree: string): Promise<void> {
   await capture(biome, ['check', '--write'], { cwd: tree, shell: process.platform === 'win32' })
 }
 
+// The version's package, installed from npm into a folder of its own, and its CLI run.
+export const fromNpm: OldReference = async (version, args, cwd) => {
+  const prefix = mkdtempSync(join(tmpdir(), 'lore-reference-'))
+
+  try {
+    const install = await capture(
+      'npm',
+      [
+        'install',
+        '--prefix',
+        prefix,
+        '--omit=dev',
+        '--ignore-scripts',
+        '--prefer-offline',
+        '--no-audit',
+        '--no-fund',
+        '--loglevel=error',
+        `${PACKAGE}@${version}`,
+      ],
+      { cwd: prefix, shell: process.platform === 'win32' },
+    )
+
+    if (install.status !== 0) {
+      throw new CliError(
+        'reference_failed',
+        `Lore ${version} could not be installed from npm: ${install.stderr.trim() || install.stdout.trim() || 'npm install failed'}. Check that this machine reaches registry.npmjs.org.`,
+      )
+    }
+
+    // `node` from the PATH: the engine's own process may not be Node.
+    const cli = join(prefix, 'node_modules', ...PACKAGE.split('/'), 'cli', 'src', 'cli.js')
+    const result = await capture('node', [cli, ...args, '--json'], { cwd })
+
+    expectReference(version, result, 'its CLI failed', `It ran from ${PACKAGE}@${version}.`)
+  } finally {
+    rmSync(prefix, { recursive: true, force: true })
+  }
+}
+
 // The version's tag, checked out beside the clone, with what its CLI needs installed, and that CLI run.
 export const fromTag: OldReference = async (version, args, cwd) => {
   const repository = loreClone()
+
+  if (repository === undefined) {
+    throw new CliError(
+      'reference_failed',
+      `Lore ${version} came before Lore was on npm, so its CLI comes from the tag v${version} of Lore's clone, and this Lore has none. Run \`lore sync\` from a clone of https://github.com/leonardfreitas/lore, or install Lore through its installer.`,
+    )
+  }
+
   const checkout = join(mkdtempSync(join(tmpdir(), 'lore-reference-')), 'lore')
 
   try {
@@ -258,6 +308,20 @@ export const fromTag: OldReference = async (version, args, cwd) => {
     spawnSync('git', ['worktree', 'remove', '--force', checkout], { cwd: repository })
     rmSync(dirname(checkout), { recursive: true, force: true })
   }
+}
+
+// Each version's CLI from Lore's clone when it holds the version's tag, which works offline, and otherwise from npm,
+// which holds every version from NPM_FLOOR on.
+export const fromRelease: OldReference = (version, args, cwd) => {
+  const clone = loreClone()
+  const tagged =
+    clone !== undefined &&
+    spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/tags/v${version}`], { cwd: clone })
+      .status === 0
+
+  return tagged || compareVersions(version, NPM_FLOOR) < 0
+    ? fromTag(version, args, cwd)
+    : fromNpm(version, args, cwd)
 }
 
 function git(args: string[], cwd: string): string {
@@ -618,7 +682,7 @@ export async function syncProject({
     refuseUnfit(root, branch)
 
     const name = nameOf(root)
-    const reference = oldReference ?? fromTag
+    const reference = oldReference ?? fromRelease
     const oldParent = join(work, 'old')
     const oldTarget = join(oldParent, name)
     const newTarget = join(work, 'new', name)

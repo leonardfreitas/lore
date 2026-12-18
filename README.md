@@ -28,9 +28,18 @@ included, working on a project inside the WSL filesystem (`\\wsl$` or `\\wsl.loc
 
 ## Installing
 
-Lore comes from this repository, never from a registry. Its installer clones it over HTTPS, with no account needed,
-so the machine needs Git and Node 22.23.4 or later. Lore Desktop is
-built on the machine, which needs the Xcode Command Line Tools on macOS, `build-essential` and `python3` on Linux, and
+The `lore` command is the npm package [`@leonardfreitas/lore`](https://www.npmjs.com/package/@leonardfreitas/lore),
+and needs Node 22.23.4 or later:
+
+```sh
+npm install --global @leonardfreitas/lore
+```
+
+`lore self-update` brings it to the latest release through npm.
+
+**Lore Desktop** comes from Lore's installer, which also installs the command, the same npm package, so a machine has
+one `lore`. The installer clones this repository over HTTPS, with no account needed, so the machine needs Git and Node
+22.23.4 or later. Lore Desktop is built on the machine, which needs the Xcode Command Line Tools on macOS, `build-essential` and `python3` on Linux, and
 the Visual Studio Build Tools with "Desktop development with C++" on Windows. The installer checks each one, and says
 how to get what is missing.
 
@@ -44,13 +53,15 @@ sh install.sh
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-It clones Lore at its latest release into `~/.local/share/lore` (`%LOCALAPPDATA%\Lore\lore` on Windows), puts the
-`lore` command in `~/.local/bin` (`%LOCALAPPDATA%\Lore\bin`), adding it to the PATH when it is missing, and builds
-Lore Desktop into `/Applications` on macOS, the applications menu on Linux, and the Start menu on Windows.
+It clones Lore at its latest release into `~/.local/share/lore` (`%LOCALAPPDATA%\Lore\lore` on Windows), builds Lore
+Desktop into `/Applications` on macOS, the applications menu on Linux, and the Start menu on Windows, and installs the
+`lore` command through npm, packed from that same release. It removes the launcher an installer before 1.5.0 wrote in
+`~/.local/bin` (`%LOCALAPPDATA%\Lore\bin`). npm must be able to write where it keeps global packages: a Node from a
+system package keeps them in a folder of root's, and `npm config set prefix ~/.local` moves them to one of your own.
 
 **Updating:** Lore Desktop's page *This machine* says when a new release is out, and **Update Lore** builds it while
-the app keeps running, then restarts into it; `lore self-update` does the same from a terminal. Both run the installer
-in the clone, which follows release tags only. A failed update leaves Lore as it was.
+the app keeps running, then restarts into it; `lore self-update` does the same from a terminal on a machine the
+installer set up. Both run the installer in the clone, which follows release tags only. A failed update leaves Lore as it was.
 
 **Working on Lore itself** is a clone of your own, on a branch, which the installer and the update leave alone:
 
@@ -152,7 +163,7 @@ tree, or `--force`, and removes the reports in `.prumo/upgrades/`. An older Prum
 | `lore db` | Inside a project with an API: creates the development database in Docker and writes its URL into `.env` |
 | `lore clean` | Removes what the project needed only once, today the database setup, once the database exists. Only the Lore version that generated the project cleans it |
 | `lore doctor` | Checks Node, pnpm, git and Docker on this machine, and that Docker runs Linux containers |
-| `lore self-update` | Brings Lore and Lore Desktop to the latest release, through the installer in Lore's clone; a working copy on a branch is updated with git instead |
+| `lore self-update` | Brings Lore to the latest release: through the installer in Lore's clone, with Lore Desktop, on a machine the installer set up, and through npm otherwise; a working copy on a branch is updated with git instead |
 | `lore version` · `--version` · `-v` | Prints the CLI version |
 | `lore help [command]` · `--help` | Lists the commands, or describes one |
 
@@ -218,15 +229,17 @@ starts it from the clone, and `pnpm --filter desktop make` builds the app for th
 
 ## Releasing
 
-Nothing is published. A release is a version in the root `package.json`, one for the CLI and the Desktop, merged to
-`main` and tagged `v<version>` there. The tag is the version `lore sync` reads a project's reference from.
+A release is a version in the root `package.json`, one for the CLI and the Desktop, merged to `main` and tagged
+`v<version>` there. The tag publishes the `lore` command to npm, through
+[`.github/workflows/publish.yml`](.github/workflows/publish.yml), and is the release the installer checks out.
 
 ## Syncing a project
 
 `lore sync`, from the project's root, brings it to the version of the CLI that runs it, and to its company's latest
 rules when it follows one ([`docs/company.md`](docs/company.md)). It generates two reference projects from the answers in `.lore/config.json`,
 one at the project's version and one at this, and compares them. The reference at the project's version comes from
-that version's tag in this clone, which a Desktop finds where it was built from. Everything it changes is one commit
+that version's CLI: from its tag in Lore's clone when the clone holds it, which a Desktop finds where it was built from,
+and otherwise from npm, which holds every version from 1.5.0 on. An earlier version needs the clone. Everything it changes is one commit
 on a branch of its own, `lore/sync-<version>`, so the work tree must be clean and Git must know who you are.
 
 - `.lore/` is replaced by the new version's at once, and `config.json` says the new version.
@@ -246,12 +259,12 @@ only the new conventions, which come in as `.lore/core/adoption.md` says. Any pr
 
 `lore learn`, with one or more project paths or from a project's root, gathers what each project's `.context/`
 changed since its last `learn`: every rule the first time. It records each project's commit in `learned.json`, at the
-root of this clone, keyed by the project's name, and prints a prompt for an assistant in a session opened here. The
+root of Lore's clone, keyed by the project's name, and prints a prompt for an assistant in a session opened here. The
 assistant proposes which rules hold for every project of their kind, where each goes in `.lore-templates/`, and, apart,
 the ones that contradict a rule of Lore's; it writes only what the owner confirms, and opens a pull request that
 carries `learned.json` too. The projects are only read, and a project with nothing new is left out. In Lore Desktop,
 **Learn** on the projects screen does this for every project in the list, and skips, with a warning, one it cannot
-read.
+read. It needs Lore's clone, its own or the installer's: the npm package alone refuses.
 
 ## Status
 

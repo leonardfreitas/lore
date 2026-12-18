@@ -13,6 +13,7 @@ The project is called **Lore**.
 |---|---|
 | Prose, documentation, titles | `Lore` |
 | CLI command, package name, paths | `lore` (lowercase) |
+| The npm package of the CLI | `@leonardfreitas/lore` |
 | The folder written into a generated project | `.lore/` |
 
 Never `LORE` or `LoreJS`.
@@ -229,7 +230,8 @@ that way.
   nothing.
 - **A release** is the version in the root `package.json`, the one version of the CLI and the Desktop, merged to
   `main` and tagged `v<version>` there. Before one, the CI's full run (the template matrix and Windows) is started by
-  hand, since a pull request runs only the Linux checks.
+  hand, since a pull request runs only the Linux checks. The tag publishes the CLI to npm through `publish.yml`, which
+  npm trusts with no token.
 - **This repository starts at one commit,** made public on 2026-12-18. Its history before it, with pull requests #1
   to #51 and the tags `v1.0.0` to `v1.4.0`, lives in `leonardfreitas/lore-archive`, private and archived.
 - **Lore was called Prumo.** Its history lives in `leonardfreitas/prumo` and, before it, in `stjosephworks/prumo`,

@@ -32,6 +32,16 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # The npm package as a person installs it: built, installed globally into a folder of its own, and run, away
+      # from the repository, to generate a project.
+      - name: The npm package
+        run: |
+          tarball=$(node cli/scripts/package.mjs)
+          npm install --global --prefix "$RUNNER_TEMP/npm" --no-audit --no-fund "$tarball"
+          test "$("$RUNNER_TEMP/npm/bin/lore" version)" = "$(node -p "require('./package.json').version")"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/npm/bin/lore" new from-npm --types api,web --single-tenant --single-language --languages en --no-mcp --sign-in password --no-email --no-social --no-company --skip-install
+          test -f from-npm/apps/api/.gitignore
 
   generated:
     if: github.event_name == 'workflow_dispatch'
@@ -151,9 +161,9 @@ jobs:
           node cli/scripts/verify.mjs ${{ runner.temp }}/floor
           --types api,web --architecture monorepo
 
-  # The installer, as a person runs it, on each system: it clones this commit (in place of GitHub, which a
-  # runner has no credentials for), installs, puts `lore` on the PATH and builds Lore Desktop into its place. Running it a
-  # second time is the update, with nothing newer to go to.
+  # The installer, as a person runs it, on each system: it clones this commit (in place of GitHub's latest release),
+  # builds Lore Desktop into its place, installs `lore` through npm, and removes the launcher an installer before 1.5.0
+  # wrote. Running it a second time is the update, with nothing newer to go to.
   installer:
     if: github.event_name == 'workflow_dispatch'
     name: installer (${{ matrix.os }})
@@ -175,11 +185,26 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      # npm's global packages in a folder of the run's, on the PATH as a person's are: in bin/ beside Unix's, in the
+      # folder itself on Windows.
       - name: Where Lore goes
         shell: bash
         run: |
           echo "LORE_HOME=$RUNNER_TEMP/lore" >> "$GITHUB_ENV"
           echo "LORE_BIN=$RUNNER_TEMP/bin" >> "$GITHUB_ENV"
+          echo "NPM_CONFIG_PREFIX=$RUNNER_TEMP/npm" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Windows ]; then echo "$RUNNER_TEMP/npm" >> "$GITHUB_PATH"; else echo "$RUNNER_TEMP/npm/bin" >> "$GITHUB_PATH"; fi
+      # The installer goes to the latest release tag, which a clone of this run's commit may not have: this commit is
+      # tagged as its version, here only, unless that tag is already a release's.
+      - name: A release to install
+        shell: bash
+        run: git tag "v$(node -p "require('./package.json').version")" 2>/dev/null || true
+      - name: The launcher of an earlier install
+        shell: bash
+        run: |
+          mkdir -p "$LORE_BIN"
+          printf "# Written by Lore's installer. It runs the release in somewhere.\n" > "$LORE_BIN/lore"
+          printf "rem Written by Lore's installer. It runs the release in somewhere.\r\n" > "$LORE_BIN/lore.cmd"
       - name: Install
         if: runner.os != 'Windows'
         run: sh install.sh --source "$GITHUB_WORKSPACE" --ref "$GITHUB_SHA"
@@ -197,15 +222,18 @@ jobs:
       - name: The command and the app are in place
         if: runner.os != 'Windows'
         run: |
-          test "$("$LORE_BIN/lore" version)" = "$(node -p "require('./package.json').version")"
+          test "$(command -v lore)" = "$RUNNER_TEMP/npm/bin/lore"
+          test "$(lore version)" = "$(node -p "require('./package.json').version")"
+          test ! -e "$LORE_BIN/lore"
           if [ "$RUNNER_OS" = macOS ]; then test -d "/Applications/Lore Desktop.app"; else test -x "$HOME/.local/share/lore-desktop/lore-desktop"; fi
       - name: The command and the app are in place
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $expected = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $actual = & "$env:LORE_BIN/lore.cmd" version
+          $actual = & lore version
           if ($actual -ne $expected) { throw "lore version printed $actual, not $expected" }
+          if (Test-Path "$env:LORE_BIN/lore.cmd") { throw "The earlier install's launcher is still there" }
           if (-not (Test-Path "$env:LOCALAPPDATA/Lore/Desktop/Lore Desktop.exe")) { throw 'Lore Desktop is not in place' }
 
   # Windows, natively: the project in a Windows folder, run by the Windows Node and pnpm.

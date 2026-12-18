@@ -62,6 +62,15 @@ export function learn({
   skipUnreadable?: boolean
 }): Learned {
   const clone = loreClone()
+
+  // The record and the session it hands over both live in Lore's clone, which the npm package alone does not bring.
+  if (clone === undefined) {
+    throw new CliError(
+      'needs_clone',
+      "`lore learn` records what it read in Lore's clone, and this Lore has none: run it from a clone of https://github.com/leonardfreitas/lore, or install Lore through its installer.",
+    )
+  }
+
   const record = join(clone, RECORD)
   const recorded = readRecord(record)
   const warnings: string[] = []
