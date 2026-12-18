@@ -82,6 +82,8 @@ describe('a company', () => {
       expect(existsSync(join(target, '.lore', folder, 'README.md')), folder).toBe(true)
     }
     expect(await readFile(join(target, 'README.md'), 'utf8')).toContain("# Acme's technical rules")
+    // LF in every checkout, so a Windows clone holds the rules as every other one does.
+    expect(await readFile(join(target, '.gitattributes'), 'utf8')).toContain('* text=auto eol=lf')
 
     // Its copy of Lore's rules is summed, for the CI's step and `lore check`, and its own rules are not.
     const sums = await readFile(join(target, '.lore/SHA256SUMS'), 'utf8')
