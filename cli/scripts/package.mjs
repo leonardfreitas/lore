@@ -5,7 +5,7 @@
 // tarball it builds, so a machine has one `lore`, npm's.
 //
 //   node cli/scripts/package.mjs     prints the tarball's path
-import { execFileSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 
@@ -73,10 +73,11 @@ writeFileSync(
   )}\n`,
 )
 
-const tarball = execFileSync('npm', ['pack', '--silent', '--pack-destination', dist], {
+// One command line, through the shell: npm is a .cmd file on Windows, which Node starts only through one, and warns
+// when given arguments apart there.
+const tarball = execSync(`npm pack --silent --pack-destination "${dist}"`, {
   cwd: out,
   encoding: 'utf8',
-  shell: process.platform === 'win32',
 })
   .trim()
   .split('\n')

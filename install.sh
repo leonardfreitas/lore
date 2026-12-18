@@ -139,8 +139,9 @@ at_least "$(node -p 'process.versions.node')" "$NODE_FLOOR" ||
 # The command is npm's global package, so npm must be able to write where it keeps them. A Node from a system package
 # keeps them in a folder of root's, which no installer should run sudo for.
 npm_prefix=$(npm prefix --global)
-npm_modules="$npm_prefix/lib/node_modules"
-if [ -e "$npm_modules" ]; then npm_target="$npm_modules"; else npm_target="$npm_prefix"; fi
+# npm makes the folder when it is missing, so what counts is the nearest one that is there.
+npm_target="$npm_prefix/lib/node_modules"
+while [ ! -e "$npm_target" ]; do npm_target=$(dirname "$npm_target"); done
 [ -w "$npm_target" ] ||
   fail "npm installs commands into $npm_prefix, which this user cannot write. Point it at a folder of your own, with \`npm config set prefix ~/.local\`, then run this again."
 

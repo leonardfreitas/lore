@@ -226,7 +226,9 @@ try {
   }
 
   $npmPrefix = (& npm prefix --global | Out-String).Trim()
-  if (-not (($env:Path -split ';') -contains $npmPrefix)) {
+  # Either slash, and with or without a trailing one, names the same folder.
+  $same = { param($path) $path.Replace('/', '\').TrimEnd('\') }
+  if (-not (($env:Path -split ';' | ForEach-Object { & $same $_ }) -contains (& $same $npmPrefix))) {
     Say "npm put ``lore`` in $npmPrefix, which is not on your PATH: add it there for ``lore`` to be found."
   }
 } catch {

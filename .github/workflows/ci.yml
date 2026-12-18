@@ -194,6 +194,11 @@ jobs:
           echo "LORE_BIN=$RUNNER_TEMP/bin" >> "$GITHUB_ENV"
           echo "NPM_CONFIG_PREFIX=$RUNNER_TEMP/npm" >> "$GITHUB_ENV"
           if [ "$RUNNER_OS" = Windows ]; then echo "$RUNNER_TEMP/npm" >> "$GITHUB_PATH"; else echo "$RUNNER_TEMP/npm/bin" >> "$GITHUB_PATH"; fi
+      # The installer goes to the latest release tag, which a clone of this run's commit may not have: this commit is
+      # tagged as its version, here only, unless that tag is already a release's.
+      - name: A release to install
+        shell: bash
+        run: git tag "v$(node -p "require('./package.json').version")" 2>/dev/null || true
       - name: The launcher of an earlier install
         shell: bash
         run: |
