@@ -19,6 +19,7 @@ import {
   refuseOtherVersion,
   useCompany,
 } from '../../engine/src/company.ts'
+import { templatesOf } from '../../engine/src/compose.ts'
 import { convert, isPrumoProject } from '../../engine/src/convert.ts'
 import { findProjectRoot, runDatabase } from '../../engine/src/database.ts'
 import { doctor, doctorText, requireTools } from '../../engine/src/doctor.ts'
@@ -132,7 +133,7 @@ async function runNew(args: string[], json: boolean): Promise<Result> {
     const assets = requireAssets(assetsFor())
 
     await generate({
-      templates: assets.templates,
+      templates: templatesOf(assets.templates, company),
       knowledge: company ?? assets.knowledge,
       target,
       answers: { ...chosenAnswers, ...(link === undefined ? {} : { company: link }) },

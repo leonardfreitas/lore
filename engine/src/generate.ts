@@ -4,7 +4,7 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { appDirectory, appsOf, appsOfType, templateOf } from './apps.ts'
 import { type ChildOutput, spawnCommand } from './command.ts'
-import { type AppType, composeWorkspace, copyTemplate } from './compose.ts'
+import { type AppType, composeWorkspace, copyTemplate, type Templates } from './compose.ts'
 import { type Answers, type Knowledge, writeContext } from './context.ts'
 import { applyFeatures, enabledFor } from './features.ts'
 import { setJsonc } from './jsonc.ts'
@@ -194,7 +194,7 @@ export async function generate({
   install,
   childOutput = 'inherit',
 }: {
-  templates: string
+  templates: Templates
   knowledge: Knowledge
   target: string
   answers: Answers
@@ -228,7 +228,7 @@ async function write({
   install,
   childOutput,
 }: {
-  templates: string
+  templates: Templates
   knowledge: Knowledge
   target: string
   answers: Answers
@@ -239,7 +239,7 @@ async function write({
   const [only] = apps
 
   if (answers.architecture === 'alone' && only !== undefined) {
-    await copyTemplate(join(templates, templateOf(only)), target)
+    await copyTemplate(templates, templateOf(only), target)
     await applyFeatures(target, templateOf(only), enabledFor(answers))
     await applyLanguages(target, answers.languages, answers.multiLanguage)
     await nameProject(target, answers.name)

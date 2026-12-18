@@ -351,9 +351,9 @@ rules:
    changes a template changes it in the same pull request.
 
    **Order, one pull request at a time:**
-   1. These decisions.
-   2. `lore new` and `lore add` lay the company's templates on, and `lore check` checks them in the company's
-      repository.
+   1. **Done:** these decisions.
+   2. **Done:** `lore new` and `lore add` lay the company's templates on, and `lore check` checks them in the
+      company's repository.
    3. `lore sync`, in a project and in the company's repository, and the Desktop's decision prompt.
    4. `lore company verify`, `verify.mjs` in the npm package, and the workflow `lore company init` writes.
 

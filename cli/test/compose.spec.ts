@@ -241,7 +241,7 @@ describe('copyTemplate from a published package', () => {
     await mkdir(source, { recursive: true })
     await writeFile(join(source, 'gitignore'), 'node_modules\ndist\n')
 
-    await copyTemplate(source, join(root, 'out'))
+    await copyTemplate(source, '', join(root, 'out'))
 
     expect(await readFile(join(root, 'out/.gitignore'), 'utf8')).toBe('node_modules\ndist\n')
     expect(existsSync(join(root, 'out/gitignore'))).toBe(false)

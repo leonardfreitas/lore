@@ -27,7 +27,9 @@ import {
   joinContract,
   joinI18n,
   rootDevPrefix,
+  type Templates,
   takeBuildApprovals,
+  templatesOf,
 } from './compose.ts'
 import { type Answers, areasFor, growContext, type Knowledge, partsOf } from './context.ts'
 import { findProjectRoot, readConfig, refuseAdopted } from './database.ts'
@@ -196,7 +198,7 @@ export async function addApp({
 
   try {
     const result = await write({
-      templates,
+      templates: templatesOf(templates, company),
       knowledge: company === undefined ? knowledge : company,
       root,
       project,
@@ -250,7 +252,7 @@ async function write({
   answers,
   journal,
 }: {
-  templates: string
+  templates: Templates
   knowledge: Knowledge
   root: string
   project: string
@@ -324,7 +326,7 @@ async function write({
       await joinContract(directory)
     } else {
       journal.creates(contract)
-      await copyTemplate(join(templates, 'workspace', 'packages', 'api-contract'), contract)
+      await copyTemplate(templates, join('workspace', 'packages', 'api-contract'), contract)
       await extractContract(root, [app])
       written.push(contract)
     }
@@ -338,7 +340,7 @@ async function write({
       await joinI18n(root, directory)
     } else {
       journal.creates(i18n)
-      await copyTemplate(join(templates, 'workspace', 'packages', 'i18n'), i18n)
+      await copyTemplate(templates, join('workspace', 'packages', 'i18n'), i18n)
       await extractI18n(root, [app])
       written.push(i18n)
     }

@@ -2,7 +2,10 @@ import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { promisify } from 'node:util'
+import { TEMPLATE_FOLDERS } from './apps.ts'
 import { companiesHome, companyAt, companyFolder, type Fetching } from './company.ts'
+import { cutFeature, FEATURE_NAMES } from './features.ts'
+import { LANGUAGES } from './languages.ts'
 import { checkSums, type Finding, filesUnder, type Scope } from './sums.ts'
 
 // `lore check` (plan.md, step 5, item 6): what a project, or a company's repository, holds against what Lore wrote,
@@ -246,9 +249,83 @@ export async function checkProject({
   }
 }
 
-/** Checks a company's repository: its copy of Lore's rules against its sums. */
+// A marker opens, closes or ends a line, written as a comment of the file's kind: `// lore:staff`, `# lore:end-sms`.
+const MARKER = /(?:\/\/|#|\{\/\*|<!--) lore:(?:end-)?([A-Za-z0-9-]+)/g
+
+const MARKED: readonly string[] = [...FEATURE_NAMES, ...LANGUAGES]
+
+/** What `.lore/templates/` of a company's repository holds that `lore new` cannot lay on Lore's templates. */
+export function templateFindings(root: string): Finding[] {
+  const folder = join(root, '.lore', 'templates')
+
+  if (!existsSync(folder)) {
+    return []
+  }
+
+  const findings: Finding[] = []
+
+  const entries = readdirSync(folder, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  )
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue
+    }
+
+    if (!TEMPLATE_FOLDERS.includes(entry.name)) {
+      findings.push({
+        level: 'error',
+        code: 'unknown_template',
+        path: `.lore/templates/${entry.name}`,
+        message: `.lore/templates/${entry.name} is not one of Lore's templates, so \`lore new\` never reads it: ${TEMPLATE_FOLDERS.join(', ')}.`,
+      })
+      continue
+    }
+
+    for (const file of filesUnder(folder, entry.name)) {
+      const path = `.lore/templates/${file}`
+      const bytes = readFileSync(join(folder, file))
+
+      // A picture or a font holds no marker.
+      if (bytes.includes(0)) {
+        continue
+      }
+
+      const text = bytes.toString('utf8').replaceAll('\r\n', '\n')
+      const names = new Set([...text.matchAll(MARKER)].map(([, name]) => name as string))
+
+      for (const name of names) {
+        if (!MARKED.includes(name)) {
+          findings.push({
+            level: 'error',
+            code: 'unknown_marker',
+            path,
+            message: `${path} marks lore:${name}, which is neither a feature nor a language: ${MARKED.join(', ')}.`,
+          })
+          continue
+        }
+
+        try {
+          cutFeature(text, name, true, path)
+        } catch (error: unknown) {
+          findings.push({
+            level: 'error',
+            code: 'open_marker',
+            path,
+            message: error instanceof Error ? `${error.message}.` : String(error),
+          })
+        }
+      }
+    }
+  }
+
+  return findings
+}
+
+/** Checks a company's repository: its copy of Lore's rules against its sums, and its templates. */
 export function checkCompany(root: string): Checked {
-  const findings = checkSums(join(root, '.lore'), 'company')
+  const findings = [...checkSums(join(root, '.lore'), 'company'), ...templateFindings(root)]
 
   return {
     scope: 'company',
@@ -258,11 +335,24 @@ export function checkCompany(root: string): Checked {
   }
 }
 
+const TEMPLATE_CODES: Finding['code'][] = ['unknown_template', 'unknown_marker', 'open_marker']
+
 /** What a person reads: the errors, then the warnings, then the exceptions the project makes. */
 export function checkText(checked: Checked): string {
   const lines: string[] = []
-  const errors = checked.findings.filter((finding) => finding.level === 'error')
+  const errors = checked.findings.filter(
+    (finding) => finding.level === 'error' && !TEMPLATE_CODES.includes(finding.code),
+  )
+  const templates = checked.findings.filter((finding) => TEMPLATE_CODES.includes(finding.code))
   const warnings = checked.findings.filter((finding) => finding.level === 'warning')
+
+  if (templates.length > 0) {
+    lines.push(
+      "Not laid on Lore's templates:",
+      ...templates.map((finding) => `  ✗ ${finding.message}`),
+      '',
+    )
+  }
 
   if (errors.length > 0) {
     lines.push('Edited by hand:', ...errors.map((finding) => `  ✗ ${finding.message}`))
