@@ -78,10 +78,17 @@ export async function initCompany({
   await writeSums(lore, 'company')
   await writeWorkflow(target, 'company')
   await writeFile(join(target, 'README.md'), readme(company))
+  await writeFile(join(target, '.gitattributes'), GITATTRIBUTES)
   await run('git', ['init', '--quiet', '--initial-branch=main'], { cwd: target })
 
   return { target, config }
 }
+
+// LF in every checkout, as in Lore's own repository and the projects it generates: a Windows clone would otherwise
+// hold the rules with CRLF, and a reader that goes line by line would see them differently there.
+const GITATTRIBUTES = `# LF in every checkout, Windows included: Lore reads these rules line by line.
+* text=auto eol=lf
+`
 
 // Each folder says what goes in it, which is also what keeps an empty one in Git.
 const FOLDER_READMES: Record<(typeof COMPANY_FOLDERS)[number], string> = {

@@ -61,11 +61,12 @@ the company's repository is an approved decision, so every commit is a version a
 ## How it starts, and how Lore finds it
 
 ```sh
-lore company init acme-rules --name Acme     # an empty folder: .lore/, a README, and git init
+lore company init acme-rules --name Acme     # an empty folder: .lore/, a README, .gitattributes, and git init
 lore company use git@github.com:acme/rules.git
 ```
 
-`lore company init` writes the repository with the installed Lore's rules. Creating its remote and pushing are the
+`lore company init` writes the repository with the installed Lore's rules, and a `.gitattributes` that keeps every
+checkout in LF, Windows included, as Lore's own repository does. Creating its remote and pushing are the
 person's, so it lives on any Git host.
 
 `lore company use` clones the repository with the person's own `git`, so a private repository needs no token in
