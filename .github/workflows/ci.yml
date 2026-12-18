@@ -1,12 +1,17 @@
 name: CI
 
-# A pull request runs the Linux checks of the engine, the CLI and the Desktop: minutes of a private repository's
-# allowance. The rest, which generates and installs whole projects and runs Windows, is started by hand from the
-# Actions tab before a version.
+# Every pull request runs all of it: the checks of the engine, the CLI and the Desktop on Linux and Windows, whole
+# projects generated and verified, and the installer on each system. Standard runners cost a public repository
+# nothing. A run can still be started by hand, from the Actions tab.
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+# A push to a pull request replaces its run in progress, which no longer tests what would be merged.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 # The Desktop's tests run on Node, never inside Electron, so no job needs Electron's own binary.
 env:
@@ -44,8 +49,7 @@ jobs:
           test -f from-npm/apps/api/.gitignore
 
   generated:
-    if: github.event_name == 'workflow_dispatch'
-    # Explicit, because the rulesets require these names and a matrix key added later would change the default.
+    # Explicit, so a matrix key added later does not change the job's name.
     name: generated (${{ matrix.name }}, ${{ matrix.types }}, ${{ matrix.architecture }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -137,7 +141,6 @@ jobs:
           --types ${{ matrix.types }} --architecture ${{ matrix.architecture }}
 
   floor:
-    if: github.event_name == 'workflow_dispatch'
     # The Node floor that engines promises: the CLI runs from its sources there, as it does for the user, and the project
     # it generates passes the same verification as the matrix above.
     runs-on: ubuntu-latest
@@ -165,7 +168,6 @@ jobs:
   # builds Lore Desktop into its place, installs `lore` through npm, and removes the launcher an installer before 1.5.0
   # wrote. Running it a second time is the update, with nothing newer to go to.
   installer:
-    if: github.event_name == 'workflow_dispatch'
     name: installer (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -238,7 +240,6 @@ jobs:
 
   # Windows, natively: the project in a Windows folder, run by the Windows Node and pnpm.
   repository-windows:
-    if: github.event_name == 'workflow_dispatch'
     name: repository (windows)
     runs-on: windows-latest
     timeout-minutes: 35
@@ -261,7 +262,6 @@ jobs:
       - run: pnpm -r --workspace-concurrency=1 test
 
   generated-windows:
-    if: github.event_name == 'workflow_dispatch'
     name: generated windows (${{ matrix.name }}, ${{ matrix.types }}, ${{ matrix.architecture }})
     runs-on: windows-latest
     timeout-minutes: 45
@@ -320,3 +320,18 @@ jobs:
         # verify-dev.mjs stops itself after nine minutes; this is the bound if even that fails.
         timeout-minutes: 12
         run: node cli/scripts/verify-dev.mjs ${{ runner.temp }}/${{ matrix.name }}
+
+  # The one check main's ruleset requires, so a job added above needs no change there: it passes only when every job
+  # passed, and a job that failed, was cancelled or was skipped fails it.
+  ci:
+    if: always()
+    needs: [repository, generated, floor, installer, repository-windows, generated-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done

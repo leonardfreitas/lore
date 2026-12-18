@@ -22,10 +22,10 @@ anything is written.
 - **npm:** the CLI is published as `@leonardfreitas/lore` when a release is tagged, and the Desktop is built from the
   clone by the installer, which installs that same package (step 5, "The CLI on npm").
 - **Branches:** `main`, plus short `task/`, `fix/`, `chore/`, `docs/` and `refactor/` branches merged by pull request,
-  which the owner merges. Nothing enforces it yet.
+  which the owner merges; `main`'s ruleset enforces it.
 - **A release** is the root `package.json` version, merged to `main` and tagged `v<version>`.
-- **CI:** a pull request runs the Linux checks. The template matrix and Windows run by hand
-  (`workflow_dispatch`) before a version.
+- **CI:** every pull request runs the full run, the template matrix and Windows included, and `main`'s ruleset
+  takes a change only through a pull request whose `ci` check passed (2026-12-18).
 - **Platforms:** macOS, Linux and Windows, all three kept.
 
 ## 0. Set up this machine
@@ -632,5 +632,3 @@ Actions the owner runs, outside this repository.
 
 - **A converted project's `.env`:** Git does not track it, so the conversion leaves its comment saying `prumo new`.
   Only a comment.
-- **The CI's allowance:** a pull request's Linux job takes about two and a half minutes. The first full run took about
-  29 job-minutes on Linux and 28 on Windows, to weigh against the free plan's Actions allowance.
