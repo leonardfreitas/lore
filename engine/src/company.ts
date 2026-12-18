@@ -17,13 +17,14 @@ import { cliVersion } from './version.ts'
 //   .lore/decisions/    <YYYY-MM-DD>-<subject>.md, why each rule is what it is
 //   .lore/presets/      <name>.json, answers to `lore new`
 //   .lore/projects/     <name>.json, each project's Git address
+//   .lore/templates/    <template>/, files `lore new` lays on Lore's templates: one at a path of Lore's replaces it
 
 const run = promisify(execFile)
 
 export type CompanyConfig = { lore: string; company: string }
 
 /** The folders a company's `.lore/` holds besides Lore's copy, each told apart in its README. */
-export const COMPANY_FOLDERS = ['company', 'decisions', 'presets', 'projects'] as const
+export const COMPANY_FOLDERS = ['company', 'decisions', 'presets', 'projects', 'templates'] as const
 
 /** Reads a company's `.lore/config.json`, or nothing when the folder is not a company's. */
 export async function readCompany(folder: string): Promise<CompanyConfig | undefined> {
@@ -123,6 +124,18 @@ One file per project that follows these rules, \`<name>.json\`, holding its Git 
 
 What each project decided for itself is read from its own repository, never copied here.
 `,
+  templates: `# Templates
+
+Files \`lore new\` and \`lore add\` lay on Lore's templates, one folder per template, under the names of Lore's
+\`templates/\`: \`api\`, \`mobile\`, \`web-astro\`, \`web-next\`, \`web-vite\`, \`worker-lambda\`, \`worker-vps\`, and
+\`workspace\`, the root of a project of several apps.
+
+A file at the path of one of Lore's replaces it, as \`api/src/shared/logger.ts\`; a file at a new path is added, as
+\`api/Dockerfile\`. They arrive before the features the project did not choose are cut, so a file may mark what
+belongs to one with Lore's markers, \`// lore:staff\` to \`// lore:end-staff\`, in the files Lore cuts: \`src/\`, \`test/\`,
+\`.env.example\`, \`README.md\`, \`app.config.ts\` and \`jest.config.js\`. \`lore check\` names a folder that is not one of
+Lore's templates, a marker that names no feature or language, and a block left open.
+`,
 }
 
 function readme(company: string): string {
@@ -138,6 +151,7 @@ repository is the company's.
 | \`.lore/decisions/\` | Why each of the company's rules is what it is |
 | \`.lore/presets/\` | The company's answers to \`lore new\` |
 | \`.lore/projects/\` | The projects that follow these rules |
+| \`.lore/templates/\` | Files \`lore new\` lays on Lore's templates, which replace a file of Lore's or add one |
 
 A rule changes by pull request, with its decision beside it.
 `
@@ -253,10 +267,12 @@ async function head(folder: string): Promise<string> {
 
 /** A company's rules at one commit, where a project's `.lore/` is drawn from, until `release` puts them away. */
 export type CompanyRules = {
-  // The checkout: its `.lore/lore/` and `.lore/company/` are the project's sources, its `.lore/presets/` the presets.
+  // The checkout: its `.lore/lore/` and `.lore/company/` are the project's sources, its `.lore/presets/` the presets,
+  // and its `.lore/templates/` the files laid on Lore's templates.
   root: string
   lore: string
   company: string
+  templates: string
   config: CompanyConfig
   revision: string
   warning?: string
@@ -283,6 +299,7 @@ export async function companyAt({
     root,
     lore: join(root, '.lore', 'lore'),
     company: join(root, '.lore', 'company'),
+    templates: join(root, '.lore', 'templates'),
     config: read,
     revision: at,
     ...(warning === undefined ? {} : { warning }),

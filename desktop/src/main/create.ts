@@ -9,6 +9,7 @@ import {
   readPreset,
   refuseOtherVersion,
 } from '../../../engine/src/company.ts'
+import { templatesOf } from '../../../engine/src/compose.ts'
 import { requireTools } from '../../../engine/src/doctor.ts'
 import { generate } from '../../../engine/src/generate.ts'
 import {
@@ -59,7 +60,7 @@ export async function createProject(
     const assets = requireAssets(assetsFor())
 
     await generate({
-      templates: assets.templates,
+      templates: templatesOf(assets.templates, company),
       knowledge: company ?? assets.knowledge,
       target,
       answers: {

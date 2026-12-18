@@ -180,7 +180,10 @@ export async function writeWorkflow(
   await writeFile(path, WORKFLOWS[scope])
 }
 
-/** An error fails the check; a warning is told and does not. Only a file of Lore's edited by hand is an error. */
+/**
+ * An error fails the check; a warning is told and does not. A file of Lore's edited by hand is an error, and so is a
+ * company's template `lore new` could not lay on Lore's.
+ */
 export type Finding = {
   level: 'error' | 'warning'
   code:
@@ -194,6 +197,9 @@ export type Finding = {
     | 'behind_company'
     | 'not_listed'
     | 'company_unavailable'
+    | 'unknown_template'
+    | 'unknown_marker'
+    | 'open_marker'
   message: string
   path?: string
 }

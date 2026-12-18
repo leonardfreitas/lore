@@ -72,7 +72,19 @@ async function rewriteText(path: string, change: (text: string) => string): Prom
   await writeFile(path, change(await readFile(path, 'utf8')))
 }
 
-export async function copyTemplate(source: string, destination: string): Promise<void> {
+/**
+ * Where a project's code comes from: Lore's templates, or, for a project of a company, those with the company's files
+ * laid on top (`.lore/templates/` of its repository, plan.md step 5). A file of the company's at the path of one of
+ * Lore's replaces it, and one at a new path is added.
+ */
+export type Templates = string | { lore: string; company: string }
+
+/** Lore's templates, with a company's laid on top when the project follows one. */
+export function templatesOf(lore: string, company?: { templates: string }): Templates {
+  return company === undefined ? lore : { lore, company: company.templates }
+}
+
+async function copyFiltered(source: string, destination: string): Promise<void> {
   await cp(source, destination, {
     recursive: true,
     filter: (path) =>
@@ -83,19 +95,35 @@ export async function copyTemplate(source: string, destination: string): Promise
             NOT_COPIED.has(part) || NOT_COPIED_SUFFIXES.some((suffix) => part.endsWith(suffix)),
         ),
   })
+}
 
-  // Published, a template's .gitignore is `gitignore`, because npm deletes the dotted name from a tarball.
+/** Copies `path` of the templates, `api` or `workspace/packages/i18n`, into `destination`, the company's files last. */
+export async function copyTemplate(
+  templates: Templates,
+  path: string,
+  destination: string,
+): Promise<void> {
+  const lore = typeof templates === 'string' ? templates : templates.lore
+
+  await copyFiltered(join(lore, path), destination)
+
+  // Published, a template's .gitignore is `gitignore`, because npm deletes the dotted name from a tarball. Restored
+  // before the company's files arrive, so a .gitignore of the company's is the one that stays.
   for (const [packaged, restored] of Object.entries(PACKAGED_AS)) {
     if (existsSync(join(destination, packaged))) {
       await rename(join(destination, packaged), join(destination, restored))
     }
   }
+
+  if (typeof templates !== 'string' && existsSync(join(templates.company, path))) {
+    await copyFiltered(join(templates.company, path), destination)
+  }
 }
 
-export async function copyApp(templates: string, target: string, app: App): Promise<string> {
+export async function copyApp(templates: Templates, target: string, app: App): Promise<string> {
   const destination = join(target, 'apps', app.name)
 
-  await copyTemplate(join(templates, templateOf(app)), destination)
+  await copyTemplate(templates, templateOf(app), destination)
 
   // The package is the app's name, which the root's `pnpm --filter <name>` finds it by.
   await rewriteText(join(destination, 'package.json'), (text) => setJsonc(text, ['name'], app.name))
@@ -452,7 +480,7 @@ export async function composeWorkspace({
   languages = [...LANGUAGES],
   multiLanguage = true,
 }: {
-  templates: string
+  templates: Templates
   target: string
   apps: App[]
   features?: Enabled
@@ -461,7 +489,7 @@ export async function composeWorkspace({
   multiLanguage?: boolean
 }): Promise<void> {
   await mkdir(target, { recursive: true })
-  await copyTemplate(join(templates, 'workspace'), target)
+  await copyTemplate(templates, 'workspace', target)
 
   // The root README tells a first run what the features change, so it is cut like any app's.
   // It also points into the API's directory, which may have been given a name of its own.

@@ -78,7 +78,7 @@ describe('a company', () => {
     expect(existsSync(join(target, '.git'))).toBe(true)
     expect(existsSync(join(target, '.lore/lore/base/api/structure.md'))).toBe(true)
     expect(existsSync(join(target, '.lore/lore/core/context.md'))).toBe(true)
-    for (const folder of ['company', 'decisions', 'presets', 'projects']) {
+    for (const folder of ['company', 'decisions', 'presets', 'projects', 'templates']) {
       expect(existsSync(join(target, '.lore', folder, 'README.md')), folder).toBe(true)
     }
     expect(await readFile(join(target, 'README.md'), 'utf8')).toContain("# Acme's technical rules")

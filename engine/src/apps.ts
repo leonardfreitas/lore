@@ -48,6 +48,15 @@ export function templateOf(app: {
   return app.type
 }
 
+/** Every folder of templates/, the workspace's root among them, which a company's `.lore/templates/` follows. */
+export const TEMPLATE_FOLDERS: string[] = [
+  'api',
+  'mobile',
+  ...WEB_FRAMEWORKS.map((framework) => `web-${framework}`),
+  ...WORKER_KINDS.map((kind) => `worker-${kind}`),
+  'workspace',
+]
+
 export const TYPES: AppType[] = ['api', 'web', 'mobile', 'worker']
 
 // A second api would need its own database, contract and clients to point at it, and a second mobile app its own

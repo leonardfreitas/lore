@@ -20,6 +20,7 @@ company's.
 | `.lore/decisions/` | One file per decision, `<YYYY-MM-DD>-<subject>.md` |
 | `.lore/presets/` | Answers to `lore new`, one file per preset, `<name>.json` |
 | `.lore/projects/` | One file per project that follows these rules, `<name>.json`, holding its Git address |
+| `.lore/templates/` | Files `lore new` lays on Lore's templates, one folder per template, `<template>/` |
 
 ## A rule of the company's
 
@@ -30,6 +31,20 @@ sign-in rules for the API alone. A file with a new name is a new rule. A library
 
 To a project, a company's rule is a default: the project may replace it in its `.context/`, giving the reason, and
 never replaces the base.
+
+## A template of the company's
+
+The company's code sits on top of Lore's as its rules do: a file of `.lore/templates/<template>/` at the path of one of
+Lore's `templates/<template>/` replaces it, and one at a new path is added, as `api/Dockerfile`. The folders take the
+names of Lore's templates, `api`, `mobile`, `web-astro`, `web-next`, `web-vite`, `worker-lambda` and `worker-vps`, and
+`workspace` for the root of a project of several apps. They are never a skeleton of their own, so Lore's features,
+`verify.mjs` and `lore sync` still hold, and the rules still describe the code. Decided in `plan.md`, step 5, on
+2026-12-18.
+
+`lore new` and `lore add` lay them on as soon as Lore's template is copied, before the features the project did not
+choose are cut, so a file of the company's marks what belongs to a feature or a language with Lore's markers,
+`// lore:staff` to `// lore:end-staff`, in the files Lore cuts: `src/`, `test/`, `.env.example`, `README.md`,
+`app.config.ts` and `jest.config.js`. A project receives them as code, never in its `.lore/`.
 
 ## A decision
 
@@ -88,10 +103,11 @@ names one. A flag given beside a preset wins over it, and what the preset leaves
 The project's `.lore/` holds Lore's rules at their own paths and the company's under `.lore/company/`, at theirs. A
 file of the company's replaces Lore's at the same path, file by file: `company/features/auth/api/auth.md` replaces
 Lore's sign-in rules for the API, and the client's stay Lore's. A library's file of the company's, as one of Lore's,
-arrives only for a library the project uses and beside the rule it fulfils.
+arrives only for a library the project uses and beside the rule it fulfils. Its code is Lore's templates with the
+company's laid on.
 
 The project records the company in its `.lore/config.json`, `"company": { "repository", "revision" }`, and
-`lore add` grows it from that commit, never from a later one. `lore new` ends by naming the file the company's
+`lore add` grows it from that commit, its rules and its templates, never from a later one. `lore new` ends by naming the file the company's
 `.lore/projects/` needs once the project has a Git address of its own.
 
 ## Bringing what is new
@@ -125,6 +141,10 @@ not fail it:
 - a project the company's `.lore/projects/` does not list, matched by its `origin` address, SSH and HTTPS alike;
 - an exception of `.context/`, each one's `Replaces .lore/<path>: <why>` line (`core/context.md`): one that replaces
   the base, names a file `.lore/` no longer holds, or gives no reason.
+
+In the company's repository it also names what `lore new` cannot lay on Lore's templates, as errors: a folder of
+`.lore/templates/` that is not one of Lore's templates, a marker that names neither a feature nor a language, and a
+block left open or closed twice.
 
 It lists every exception the project makes too, which is what a company reads to see a rule its projects keep
 replacing. A company does not lock a rule of its own: to a project, a company's rule is a default.
