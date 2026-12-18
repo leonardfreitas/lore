@@ -326,7 +326,36 @@ own organization that every project draws from. What was built stays, except wha
 - The rule the base rests on, that the domain imports neither the ORM nor the HTTP framework, is checked by review
   alone (`api/structure.md`). It needs an automatic check.
 
-**Open, asked when reached:** templates of a company's own.
+**Templates of a company's own, decided on 2026-12-18.** A company shapes the code `lore new` writes, not only the
+rules:
+1. **Files on top of Lore's skeleton,** never a skeleton of the company's: a file at the path of one of Lore's replaces
+   it, and a file with a new path is added. Lore's features, `verify.mjs` and `lore sync` keep holding, and the rules
+   keep describing the code. A whole skeleton of a company's own, another framework for one, waits until a company
+   asks for it.
+2. **They sit in `.lore/templates/<template>/`,** beside `decisions/`, `presets/` and `projects/`, under the names of
+   Lore's `templates/`: `api`, `mobile`, `web-astro`, `web-next`, `web-vite`, `worker-lambda`, `worker-vps` and
+   `workspace`. Outside `company/`, they are code `lore new` writes, never rules copied into a project's `.lore/`.
+3. **They are laid on after Lore's skeleton is copied and before the features are cut,** so a company's file may use the
+   same `// lore:<feature>` markers, and the single-language inliner reads it as it reads Lore's.
+4. **They are proved.** `lore check` in the company's repository names a template Lore does not have, a marker left
+   open and a feature that does not exist. `lore company verify` generates a project for each preset with the company's
+   files and runs `verify.mjs` on it, which the npm package then ships; without presets, each template the company
+   changes, alone and with every feature. The workflow `lore company init` writes runs both, with Lore from npm.
+5. **`lore sync` carries them into a project,** in the same `.lore/sync/code.patch`: its references are Lore with the
+   company's templates, the old one at the commit the project follows and the new one at the main branch's latest,
+   even when Lore's version is the same. `lore add` grows a project with the templates of the commit it follows. In
+   the company's repository, `SYNC.md` names each file of the company's that replaces one of Lore's that changed, as it
+   does for a rule.
+6. **They stay outside `.lore/SHA256SUMS`,** as `company/` does: people edit them.
+7. **The Desktop does not change.** Its decision prompt names `.lore/templates/` beside the rules, so a decision that
+   changes a template changes it in the same pull request.
+
+   **Order, one pull request at a time:**
+   1. These decisions.
+   2. `lore new` and `lore add` lay the company's templates on, and `lore check` checks them in the company's
+      repository.
+   3. `lore sync`, in a project and in the company's repository, and the Desktop's decision prompt.
+   4. `lore company verify`, `verify.mjs` in the npm package, and the workflow `lore company init` writes.
 
 **How Lore reaches other companies, decided on 2026-12-18:**
 1. **Any company, as open source.** This replaces the private Lore of 2026-11-11: anyone may use it.
