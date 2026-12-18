@@ -614,6 +614,9 @@ decisions (items 1 to 7), open source in a public repository, `lore learn` remov
 they take. Its first publish is the owner's, by hand; from 1.5.0 on, the tag publishes. The CI's full run passed all
 22 jobs on the release branch.
 
+**Released as 1.5.1 (2026-12-18),** the same as 1.5.0, so that the tag publishes once: npm trusts the workflow only
+after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version on npm already and published nothing.
+
 Deploying and sending real email, which were next, wait.
 
 ## Prumo's leftovers
