@@ -82,8 +82,7 @@ module.exports = {
     { name: '@electron-forge/maker-rpm', platforms: ['linux'], config: { options: LINUX_PACKAGE } },
     // Windows, unsigned for now: a Squirrel.Windows Setup.exe, which installs per user without asking for admin
     // rights, with the nupkg and RELEASES Squirrel updates from. The icon at iconUrl is what Apps & features shows;
-    // Squirrel takes it from a URL only. The repository is private, so the anonymous download fails, Squirrel leaves
-    // the icon unset and goes on, and Windows shows its generic one. Left out, electron-winstaller shows Electron's.
+    // Squirrel takes it from a URL only, the public repository's. Left out, electron-winstaller shows Electron's.
     {
       name: '@electron-forge/maker-squirrel',
       platforms: ['win32'],

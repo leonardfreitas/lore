@@ -22,8 +22,9 @@ Never `LORE` or `LoreJS`.
 ## 1. What this repository is
 
 **Lore is not an application.** It is a context and scaffolding system for starting new TypeScript
-projects, and the place where what its owner learns while building them accumulates. It is private: its owner, and at
-most a few business partners, use it, so every choice serves their way of working rather than anyone's.
+projects, and the place where what its owner learns while building them accumulates. It is open source, under the MIT
+license, for any company to use. Its decisions stay its owner's: issues and pull requests are welcome, and the owner
+decides and merges ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 | Part | Purpose |
 |---|---|
@@ -224,12 +225,13 @@ that way.
 
 - **Commits** are English, imperative mood, one decision per commit where possible.
 - **Branches**: `main`, and short branches off it, `task/`, `fix/`, `chore/`, `docs/` or `refactor/`, each merged by
-  pull request, which the owner merges. Nobody pushes to `main`. Nothing enforces it, since a private repository on
-  GitHub's free plan has no rulesets, so it holds by discipline. There is no `dev` or `staging`: Lore deploys
+  pull request, which the owner merges. Nobody pushes to `main`. Nothing enforces it yet, so it holds by discipline. There is no `dev` or `staging`: Lore deploys
   nothing.
 - **A release** is the version in the root `package.json`, the one version of the CLI and the Desktop, merged to
   `main` and tagged `v<version>` there. Before one, the CI's full run (the template matrix and Windows) is started by
   hand, since a pull request runs only the Linux checks.
+- **This repository starts at one commit,** made public on 2026-12-18. Its history before it, with pull requests #1
+  to #51 and the tags `v1.0.0` to `v1.4.0`, lives in `leonardfreitas/lore-archive`, private and archived.
 - **Lore was called Prumo.** Its history lives in `leonardfreitas/prumo` and, before it, in `stjosephworks/prumo`,
   `prumo-desktop` and `prumo-site`, archived. Read them to understand why something is the way it is, never to learn
   what is in force.

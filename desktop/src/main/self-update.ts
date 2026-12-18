@@ -9,8 +9,8 @@ import type { LoreUpdate } from '../shared/ipc.ts'
 
 const run = promisify(execFile)
 
-// Git never asks for a password here: the app has no terminal to answer in, so a question fails instead. It reaches
-// GitHub with the credentials it already keeps, as the person set them up. Read when called, after the Desktop has taken the shell's PATH.
+// Git never asks for a password here: the app has no terminal to answer in, so a question fails instead. Lore's
+// repository is public and needs none. Read when called, after the Desktop has taken the shell's PATH.
 function quietGit(): NodeJS.ProcessEnv {
   return { ...process.env, GIT_TERMINAL_PROMPT: '0' }
 }

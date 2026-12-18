@@ -17,7 +17,7 @@ param(
   [switch]$InstallApp,
   [switch]$SkipDesktop,
   [int]$Wait = 0,
-  # Over HTTPS, with the credentials Git already has for GitHub: Git Credential Manager or gh.
+  # Over HTTPS, from the public repository: no account is needed.
   [string]$Source = 'https://github.com/leonardfreitas/lore.git',
   [string]$Ref = '',
   [string]$Resume = ''
@@ -142,13 +142,13 @@ if ($Resume) {
     }
     Say "Fetching Lore's releases into $Root..."
     Invoke-Git fetch --quiet --tags --force origin
-    if ($LASTEXITCODE -ne 0) { Fail 'GitHub refused the fetch. Check that Git on this machine is signed in to a GitHub account with access to the repository.' }
+    if ($LASTEXITCODE -ne 0) { Fail 'GitHub could not be reached for the fetch. Check that this machine reaches github.com.' }
   } else {
     Say "Cloning Lore into $Root..."
     New-Item -ItemType Directory -Force -Path (Split-Path $Root) | Out-Null
     & git.exe clone --quiet $Source $Root
     if ($LASTEXITCODE -ne 0) {
-      Fail 'GitHub refused the clone. Sign Git in to a GitHub account with access to the repository, as with gh auth login: https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git'
+      Fail 'GitHub could not be reached for the clone. Check that this machine reaches github.com.'
     }
   }
 
