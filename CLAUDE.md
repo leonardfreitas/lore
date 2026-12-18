@@ -226,11 +226,11 @@ that way.
 
 - **Commits** are English, imperative mood, one decision per commit where possible.
 - **Branches**: `main`, and short branches off it, `task/`, `fix/`, `chore/`, `docs/` or `refactor/`, each merged by
-  pull request, which the owner merges. Nobody pushes to `main`. Nothing enforces it yet, so it holds by discipline. There is no `dev` or `staging`: Lore deploys
-  nothing.
+  pull request, which the owner merges. Nobody pushes to `main`: its ruleset takes a change only through a pull request
+  whose CI passed. There is no `dev` or `staging`: Lore deploys nothing.
 - **A release** is the version in the root `package.json`, the one version of the CLI and the Desktop, merged to
-  `main` and tagged `v<version>` there. Before one, the CI's full run (the template matrix and Windows) is started by
-  hand, since a pull request runs only the Linux checks. The tag publishes the CLI to npm through `publish.yml`, which
+  `main` and tagged `v<version>` there. Every pull request runs the CI's full run, the template matrix and Windows
+  included, so the release's own pull request is its proof. The tag publishes the CLI to npm through `publish.yml`, which
   npm trusts with no token.
 - **This repository starts at one commit,** made public on 2026-12-18. Its history before it, with pull requests #1
   to #51 and the tags `v1.0.0` to `v1.4.0`, lives in `leonardfreitas/lore-archive`, private and archived.

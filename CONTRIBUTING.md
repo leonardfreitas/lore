@@ -17,5 +17,7 @@ change to a convention, say what it costs today and what the change would cost: 
 4. Prove it: `pnpm lint`, `pnpm typecheck` and `pnpm test` at the root, and what
    [`docs/maintaining-templates.md`](docs/maintaining-templates.md) asks of a change to a template.
 5. One decision per commit where possible, in the imperative mood.
+6. The CI runs on the pull request: the checks on Linux and Windows, whole projects generated and verified, and the
+   installer on each system. `main` takes the change only once its `ci` check passed.
 
 By contributing, you agree that your contribution is licensed under the [MIT license](LICENSE).
