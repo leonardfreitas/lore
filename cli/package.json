@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "biome check",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --dir test --test-timeout 90000 --hook-timeout 90000",
+    "test": "vitest run",
     "lore": "node src/cli.ts"
   },
   "dependencies": {

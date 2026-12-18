@@ -241,7 +241,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     name: repository (windows)
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
@@ -256,7 +256,9 @@ jobs:
       # The engine, the CLI and the Desktop, each with its own checks.
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      # One package at a time: on the runner's four cores, the CLI's and the Desktop's tests side by side starved each
+      # other until a company's tests ran out of time.
+      - run: pnpm -r --workspace-concurrency=1 test
 
   generated-windows:
     if: github.event_name == 'workflow_dispatch'
