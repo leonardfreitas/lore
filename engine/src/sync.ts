@@ -451,7 +451,7 @@ export function syncPrompt(synced: {
     )
   }
 
-  // What `lore learn` brought into Lore, or the company decided, leaves the project once `.lore/` says it.
+  // What Lore or the company came to say leaves the project once `.lore/` says it.
   steps.push(
     "Compare the rules in .context/ with the new .lore/. Propose removing each rule .lore/ now says the same way, one line each, and remove only the ones I confirm, with their lines in .context/INDEX.md. Where only part of a file is covered, propose removing only that part. A rule that says something different from .lore/ stays: it is this project's choice.",
   )

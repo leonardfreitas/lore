@@ -252,19 +252,6 @@ export type SyncResult =
   | { ok: true; synced: Synced; project: Project }
   | { ok: false; code: string; message: string }
 
-/** What `lore learn --json` answers: the projects whose `.context/` changed, and the prompt for Lore's clone. */
-export type Learned = {
-  lessons: { name: string; path: string; from: string | null; to: string }[]
-  warnings: string[]
-  record: string
-  clone: string
-  prompt?: string
-}
-
-export type LearnResult =
-  | { ok: true; learned: Learned }
-  | { ok: false; code: string; message: string }
-
 /** What `lore check` finds: an error fails it, and only a file of Lore's edited by hand is one. */
 export type Finding = {
   level: 'error' | 'warning'
@@ -389,8 +376,6 @@ export type Bridge = {
     check: (path: string) => Promise<CheckResult>
     /** Runs `lore check` in every project of the list that is found, fetching each company once; keyed by path. */
     checkAll: () => Promise<Record<string, CheckResult>>
-    /** Runs `lore learn` over every project in the list that is found; the projects are only read. */
-    learn: () => Promise<LearnResult>
     remove: (path: string) => Promise<void>
     /** Opens the project's folder in the system's file manager. */
     reveal: (path: string) => Promise<void>
@@ -448,7 +433,6 @@ export const CHANNELS = {
   projectsSync: 'lore:projects:sync',
   projectsSyncLog: 'lore:projects:sync-log',
   projectsSyncPrompt: 'lore:projects:sync-prompt',
-  projectsLearn: 'lore:projects:learn',
   projectsCompany: 'lore:projects:company',
   projectsCheck: 'lore:projects:check',
   projectsCheckAll: 'lore:projects:check-all',

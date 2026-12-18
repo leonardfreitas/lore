@@ -29,9 +29,9 @@ function installerHome(): string {
 }
 
 /**
- * Lore's clone, which holds the tags of the versions published before npm, what `lore learn` records, and the
- * installer: the clone a packaged Desktop's manifest names, which embed-lore.mjs records at build time; Lore's root
- * when it is a clone; or the installer's. The CLI installed from npm has none unless the installer also ran.
+ * Lore's clone, which holds the tags of the versions published before npm and the installer: the clone a packaged
+ * Desktop's manifest names, which embed-lore.mjs records at build time; Lore's root when it is a clone; or the
+ * installer's. The CLI installed from npm has none unless the installer also ran.
  */
 export function loreClone(): string | undefined {
   const root = loreRoot()

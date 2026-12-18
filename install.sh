@@ -24,7 +24,7 @@ HOME_DIR="${LORE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/lore}"
 # Where installers before 1.5.0 wrote a launcher of their own, which npm's command replaces.
 OLD_BIN_DIR="${LORE_BIN:-$HOME/.local/bin}"
 DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/lore-desktop"
-# `lore learn` keeps what it read here; an update carries it over instead of calling the clone changed.
+# What `lore learn` recorded until 1.5.0 removed the command: an install's copy is no change of the person's, and goes.
 RECORD='learned.json'
 
 source_url="$REPOSITORY"
@@ -209,18 +209,8 @@ else
 
   target=$(git -C "$HOME_DIR" rev-parse --verify --quiet "$ref^{commit}") || fail "$ref is not a commit of the repository."
 
-  # What `lore learn` recorded rides over the checkout.
-  kept=''
-  if [ -f "$HOME_DIR/$RECORD" ]; then
-    kept=$(mktemp)
-    cp "$HOME_DIR/$RECORD" "$kept"
-    git -C "$HOME_DIR" checkout --quiet -- "$RECORD" 2>/dev/null || true
-  fi
-
+  git -C "$HOME_DIR" checkout --quiet -- "$RECORD" 2>/dev/null || true
   git -C "$HOME_DIR" checkout --quiet --detach "$target" || fail 'The release could not be checked out.'
-  if [ -n "$kept" ]; then
-    mv "$kept" "$HOME_DIR/$RECORD"
-  fi
 
   # The release's own installer finishes the work, so a fix in it reaches this install now, not one release later.
   if [ -f "$HOME_DIR/install.sh" ]; then
@@ -230,6 +220,9 @@ else
     exec sh "$HOME_DIR/install.sh" "$@"
   fi
 fi
+
+# The record an installer before 1.5.0 carried over the checkout, which this release no longer tracks.
+git -C "$HOME_DIR" ls-files --error-unmatch "$RECORD" >/dev/null 2>&1 || rm -f "$HOME_DIR/$RECORD"
 
 # A failure from here on puts the clone back where it was, so `lore` keeps working. Ctrl-C included: a shell killed
 # by a signal would skip the EXIT trap.

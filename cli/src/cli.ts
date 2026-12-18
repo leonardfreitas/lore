@@ -30,7 +30,6 @@ import {
   parseInitArgs,
   resolveAdoption,
 } from '../../engine/src/init.ts'
-import { learn } from '../../engine/src/learn.ts'
 import { projectProblem } from '../../engine/src/names.ts'
 import { CliError, errorEnvelope, writeEnvelope } from '../../engine/src/output.ts'
 import { applyPreset, parseNewArgs, resolveAnswers } from '../../engine/src/questions.ts'
@@ -357,37 +356,6 @@ async function runCheck(args: string[]): Promise<Result> {
   return { data: checked, text: checkText(checked), exitCode: checked.passed ? 0 : 1 }
 }
 
-function runLearn(args: string[], json: boolean): Result {
-  const { positionals } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: { json: { type: 'boolean', default: false } },
-  })
-  const learned = learn({ paths: positionals.length > 0 ? positionals : [process.cwd()] })
-
-  if (!json) {
-    for (const warning of learned.warnings) {
-      prompt.log.warn(warning)
-    }
-  }
-
-  if (learned.prompt === undefined) {
-    return { data: learned, text: 'Nothing new in .context/ since the last `lore learn`.' }
-  }
-
-  const names = learned.lessons.map((lesson) => lesson.name).join(', ')
-
-  return {
-    data: learned,
-    text: [
-      `Read the .context/ of ${names}, and recorded it in ${learned.record}.`,
-      `Hand this to an assistant in a session opened in Lore's clone, ${learned.clone}:`,
-      '',
-      learned.prompt,
-    ].join('\n'),
-  }
-}
-
 async function runAdd(args: string[], json: boolean): Promise<Result> {
   const { values, positionals } = parseArgs({
     args,
@@ -608,8 +576,6 @@ async function main(argv: string[]): Promise<void> {
       result = await runCheck(args)
     } else if (name === 'add') {
       result = await runAdd(args, json)
-    } else if (name === 'learn') {
-      result = runLearn(args, json)
     } else if (name === 'company') {
       result = await runCompany(args)
     } else if (name === 'self-update') {

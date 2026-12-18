@@ -42,7 +42,7 @@ $DoneWord = if ($Update) { 'updated' } else { 'installed' }
 $OldBinDir = if ($env:LORE_BIN) { $env:LORE_BIN } else { Join-Path $env:LOCALAPPDATA 'Lore\bin' }
 $DesktopDir = Join-Path $env:LOCALAPPDATA 'Lore\Desktop'
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Lore Desktop.lnk'
-# `lore learn` keeps what it read here; an update carries it over instead of calling the clone changed.
+# What `lore learn` recorded until 1.5.0 removed the command: an install's copy is no change of the person's, and goes.
 $Record = 'learned.json'
 
 function Say([string]$Text) { Write-Host $Text }
@@ -172,15 +172,9 @@ if ($Resume) {
   $target = Invoke-Git rev-parse --verify --quiet "$Ref^{commit}"
   if ($LASTEXITCODE -ne 0 -or -not $target) { Fail "$Ref is not a commit of the repository." }
 
-  # What `lore learn` recorded rides over the checkout.
-  $recordPath = Join-Path $Root $Record
-  $kept = if (Test-Path $recordPath) { [IO.File]::ReadAllText($recordPath) }
   Invoke-Git checkout --quiet -- $Record 2>$null
-
   Invoke-Git checkout --quiet --detach $target
   if ($LASTEXITCODE -ne 0) { Fail 'The release could not be checked out.' }
-  # Without the byte-order mark Windows PowerShell's own UTF-8 adds, which Node's JSON.parse refuses.
-  if ($null -ne $kept) { [IO.File]::WriteAllText($recordPath, $kept) }
 
   # The release's own installer finishes the work, so a fix in it reaches this install now, not one release later.
   $own = Join-Path $Root 'install.ps1'
@@ -193,6 +187,10 @@ if ($Resume) {
     exit $LASTEXITCODE
   }
 }
+
+# The record an installer before 1.5.0 carried over the checkout, which this release no longer tracks.
+Invoke-Git ls-files --error-unmatch $Record 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) { Remove-Item (Join-Path $Root $Record) -Force -ErrorAction SilentlyContinue }
 
 try {
   $version = (Get-Content (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version

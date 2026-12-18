@@ -26,7 +26,6 @@ import { documentPath, readDocument } from './docs.ts'
 import { applyShellPath } from './environment.ts'
 import { gitState } from './git.ts'
 import type { MainDictionary } from './i18n/en.ts'
-import { learnFromProjects } from './learn.ts'
 import { openers, openIn } from './open-in.ts'
 import { NotAProject, type Projects } from './projects.ts'
 import { checkLoreUpdate, restartIntoUpdate, updateLore } from './self-update.ts'
@@ -143,7 +142,6 @@ export function register({
     }),
   )
   handle(CHANNELS.projectsSyncPrompt, (_event, path: string) => syncPrompt(path))
-  handle(CHANNELS.projectsLearn, () => learnFromProjects(projects))
   handle(CHANNELS.projectsCompany, () => companyForNew())
   handle(CHANNELS.projectsCheck, (_event, path: string) => checkOne(path))
   handle(CHANNELS.projectsCheckAll, () => checkAll(projects))

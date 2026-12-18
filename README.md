@@ -156,7 +156,6 @@ tree, or `--force`, and removes the reports in `.prumo/upgrades/`. An older Prum
 | `lore init` | Gives an existing project the `.lore/` context, without changing its code |
 | `lore sync` | In a project: brings its `.lore/` to its company's latest rules and this version, and writes what changed in its code as a patch for its assistant, in `.lore/sync/`, as a commit on a branch of its own. In a company's repository: brings Lore's rules there to this version |
 | `lore check` | Says what in the project is not as Lore wrote it: a file of `.lore/` edited by hand fails, which the project's CI checks too; an exception of `.context/` to the base or with no reason, its company's rules ahead of it, and its absence from the company's list only warn. In a company's repository, a file of `.lore/lore/` edited by hand. [`docs/company.md`](docs/company.md) describes it |
-| `lore learn [path...]` | Reads what each project's `.context/` decided since its last `learn`, and prints a prompt for an assistant in this clone to propose which rules join `.lore-templates/`. The projects are only read |
 | `lore company init <folder> --name <company>` | Writes a company's repository of rules into an empty folder, with Lore's at this version, and runs `git init`. [`docs/company.md`](docs/company.md) describes it |
 | `lore company use <address>` | Clones a company's repository with your own `git`, or brings the clone up to date, and makes it the default company |
 | `lore add <type> [name]` | Inside a workspace: adds an app, named after its type unless a name is given, as `lore add web backoffice` or `lore add web:next shop`. It gets the next free port, the shared contract, the API's trust when it is a web app, and the `.lore/` areas it needs. Only the Lore version that generated the project adds to it |
@@ -221,7 +220,7 @@ them.
 ## Lore Desktop
 
 The desktop app lives in `desktop/`: it lists projects, reads their conventions, creates, adopts and syncs projects
-through the same engine, and learns from every project in its list at once. A new project follows the default company
+through the same engine. A new project follows the default company
 and may start from one of its presets, and `lore check` runs in the list and on each project's screen. Its Company
 screen reads the company's rules, decisions, projects and presets, and proposes a decision on a branch of the person's
 working copy. It runs none of their apps. `pnpm desktop`
@@ -248,23 +247,12 @@ on a branch of its own, `lore/sync-<version>`, so the work tree must be clean an
   Both references are formatted with the project's own Biome first, so the patch applies to the formatted project.
 - AGENTS.md, CLAUDE.md and `.context/INDEX.md` are carried over only where the team never changed them.
 - The prompt has the assistant propose removing from `.context/` each rule the new `.lore/` now says the same way,
-  such as one `lore learn` brought into Lore, and remove only what the developer confirms.
+  such as one Lore or the company took in, and remove only what the developer confirms.
 
 The report is `.lore/sync/SYNC.md`, with what each release changed and why, from
 [`docs/upgrading.md`](docs/upgrading.md); each sync replaces it, and Git keeps the earlier ones. The command ends
 with a prompt to hand the assistant, and `lore sync --prompt` prints it again. A project `lore init` adopted gets
 only the new conventions, which come in as `.lore/core/adoption.md` says. Any project from 1.0.0 on can be synced.
-
-## Learning from a project
-
-`lore learn`, with one or more project paths or from a project's root, gathers what each project's `.context/`
-changed since its last `learn`: every rule the first time. It records each project's commit in `learned.json`, at the
-root of Lore's clone, keyed by the project's name, and prints a prompt for an assistant in a session opened here. The
-assistant proposes which rules hold for every project of their kind, where each goes in `.lore-templates/`, and, apart,
-the ones that contradict a rule of Lore's; it writes only what the owner confirms, and opens a pull request that
-carries `learned.json` too. The projects are only read, and a project with nothing new is left out. In Lore Desktop,
-**Learn** on the projects screen does this for every project in the list, and skips, with a warning, one it cannot
-read. It needs Lore's clone, its own or the installer's: the npm package alone refuses.
 
 ## Status
 

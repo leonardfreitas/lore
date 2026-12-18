@@ -60,12 +60,6 @@ export const pt: Dictionary = {
     remove: 'Remover',
     adoptable: (path) => `${path} ainda não tem Lore.`,
     adoptHere: 'Instalar o Lore aqui',
-    learn: 'Aprender',
-    learning: 'Aprendendo…',
-    learnTitle: 'O que os projetos decidiram',
-    learnHint: (names, clone) =>
-      `O .context/ de ${names} foi lido e registrado no learned.json. Cole isto num assistente, numa sessão aberta no clone do Lore, ${clone}.`,
-    learnNothing: 'Nada novo no .context/ desde o último learn.',
   },
   company: {
     screen: 'Empresa',
