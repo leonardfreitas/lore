@@ -1,6 +1,7 @@
 #!/bin/sh
-# Installs Lore on macOS or Linux, and updates it: a clone of the repository at its latest release, the `lore`
-# command on the PATH, and Lore Desktop built on this machine. Download this file from the repository's page and
+# Installs Lore on macOS or Linux, and updates it: a clone of the repository at its latest release, Lore Desktop
+# built on this machine, and the `lore` command, npm's package @leonardfreitas/lore packed from that same release and
+# installed globally, so a machine has one `lore`. Download this file from the repository's page and
 # run it once; afterwards Lore Desktop's "Update Lore" and `lore self-update` run the copy inside the clone.
 #
 #   sh install.sh               installs, or brings an install up to the latest release
@@ -11,8 +12,8 @@
 #   --install-app --wait <pid>  once that process is gone, puts the built app in place and opens it
 #
 # For a test: --source <url or path> clones from there instead of GitHub, --ref <ref> installs that ref instead of
-# the latest tag, and --skip-desktop leaves the app out. LORE_HOME, LORE_BIN and LORE_APPS (macOS) move the clone,
-# the command and the app. --resume <commit> is this script handing over to the copy of itself in the release it
+# the latest tag, and --skip-desktop leaves the app out. LORE_HOME and LORE_APPS (macOS) move the clone and the app,
+# and npm's own prefix moves the command. --resume <commit> is this script handing over to the copy of itself in the release it
 # just checked out.
 set -eu
 
@@ -20,7 +21,8 @@ set -eu
 REPOSITORY='https://github.com/leonardfreitas/lore.git'
 NODE_FLOOR='22.23.4'
 HOME_DIR="${LORE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/lore}"
-BIN_DIR="${LORE_BIN:-$HOME/.local/bin}"
+# Where installers before 1.5.0 wrote a launcher of their own, which npm's command replaces.
+OLD_BIN_DIR="${LORE_BIN:-$HOME/.local/bin}"
 DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/lore-desktop"
 # `lore learn` keeps what it read here; an update carries it over instead of calling the clone changed.
 RECORD='learned.json'
@@ -121,6 +123,7 @@ fi
 # What Lore needs before anything is downloaded, each said with how to get it.
 command -v git >/dev/null 2>&1 || fail 'Git is missing. Install it, then run this again.'
 command -v node >/dev/null 2>&1 || fail "Node $NODE_FLOOR or later is missing: https://nodejs.org"
+command -v npm >/dev/null 2>&1 || fail 'npm is missing; it comes with Node: https://nodejs.org'
 
 # Whether version $1 is at least version $2, both as major.minor.patch.
 at_least() {
@@ -132,6 +135,14 @@ at_least() {
 
 at_least "$(node -p 'process.versions.node')" "$NODE_FLOOR" ||
   fail "Lore needs Node $NODE_FLOOR or later; this one is $(node --version)."
+
+# The command is npm's global package, so npm must be able to write where it keeps them. A Node from a system package
+# keeps them in a folder of root's, which no installer should run sudo for.
+npm_prefix=$(npm prefix --global)
+npm_modules="$npm_prefix/lib/node_modules"
+if [ -e "$npm_modules" ]; then npm_target="$npm_modules"; else npm_target="$npm_prefix"; fi
+[ -w "$npm_target" ] ||
+  fail "npm installs commands into $npm_prefix, which this user cannot write. Point it at a folder of your own, with \`npm config set prefix ~/.local\`, then run this again."
 
 # pnpm through corepack, at the version the repository names, put on the PATH for this run only, since the
 # repository's own scripts call pnpm too; a pnpm on the PATH where Node no longer ships corepack.
@@ -235,38 +246,13 @@ trap 'exit 130' INT TERM HUP
 
 version=$(node -p "require('$HOME_DIR/package.json').version")
 
-if [ "$previous" = "$target" ] && [ -x "$BIN_DIR/lore" ]; then
+if [ "$previous" = "$target" ]; then
   say "Lore $version is installed; bringing its dependencies and the app up to date."
 else
   say "Installing Lore $version..."
 fi
 
 (cd "$HOME_DIR" && pnpm install --frozen-lockfile)
-
-# The command: a launcher that runs the clone's sources with this Node, so `lore` is always the installed release.
-mkdir -p "$BIN_DIR"
-cat > "$BIN_DIR/lore" <<LAUNCHER
-#!/bin/sh
-# Written by Lore's installer. It runs the release in $HOME_DIR.
-exec node "$HOME_DIR/cli/src/cli.ts" "\$@"
-LAUNCHER
-chmod +x "$BIN_DIR/lore"
-
-case ":$PATH:" in
-  *":$BIN_DIR:"*) ;;
-  *)
-    rc="$HOME/.profile"
-    case "${SHELL:-}" in
-      */zsh) rc="$HOME/.zshrc" ;;
-      */bash) rc="$HOME/.bashrc" ;;
-    esac
-    if ! grep -qs 'Added by Lore' "$rc"; then
-      # shellcheck disable=SC2016 # $PATH is written as it is, for the shell to expand each time it starts.
-      printf '\n# Added by Lore: where its installer puts the lore command.\nexport PATH="%s:$PATH"\n' "$BIN_DIR" >> "$rc"
-    fi
-    say "$BIN_DIR was added to the PATH in $rc; open a new terminal for \`lore\` to be found."
-    ;;
-esac
 
 if [ "$skip_desktop" = false ]; then
   say 'Building Lore Desktop on this machine; this takes a few minutes...'
@@ -277,6 +263,21 @@ if [ "$skip_desktop" = false ]; then
     place_app
   fi
 fi
+
+# The command, last, so a failure before it leaves the one installed: npm's package, packed from this release.
+say 'Installing the lore command through npm...'
+tarball=$(cd "$HOME_DIR" && node cli/scripts/package.mjs)
+npm install --global --no-audit --no-fund "$tarball"
+
+# The launcher an earlier installer wrote, which would stand in front of npm's command.
+if grep -qs "Written by Lore's installer" "$OLD_BIN_DIR/lore"; then
+  rm -f "$OLD_BIN_DIR/lore"
+fi
+
+case ":$PATH:" in
+  *":$npm_prefix/bin:"*) ;;
+  *) say "npm put \`lore\` in $npm_prefix/bin, which is not on your PATH: add it there for \`lore\` to be found." ;;
+esac
 
 trap - EXIT INT TERM HUP
 say "Lore $version is installed. Run \`lore --help\`, or open Lore Desktop."
