@@ -14,6 +14,8 @@ let store = ''
 beforeEach(() => {
   clone = mkdtempSync(join(tmpdir(), 'lore-desktop-clone-'))
   writeFileSync(join(clone, 'package.json'), JSON.stringify({ name: 'lore', version: '1.0.0' }))
+  // A clone is a Git repository: without one, the engine would look for the installer's.
+  execFileSync('git', ['init', '-q'], { cwd: clone })
   setRoot(clone)
   store = join(mkdtempSync(join(tmpdir(), 'lore-desktop-store-')), 'projects.json')
 })

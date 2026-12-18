@@ -149,7 +149,7 @@ export const COMMANDS: CommandHelp[] = [
     name: 'learn',
     usage: 'lore learn [path...]',
     summary:
-      "Hand Lore's assistant what each project's .context/ decided since its last learn, to propose what joins Lore's conventions; the projects are only read, and learned.json in Lore's clone records what was read",
+      "Hand Lore's assistant what each project's .context/ decided since its last learn, to propose what joins Lore's conventions; the projects are only read, and learned.json in Lore's clone records what was read, so it needs one",
     options: [JSON_OPTION],
   },
   {
@@ -197,7 +197,7 @@ export const COMMANDS: CommandHelp[] = [
     name: 'self-update',
     usage: 'lore self-update',
     summary:
-      "Bring Lore, and Lore Desktop, to the latest release, through the installer in Lore's clone",
+      "Bring Lore to the latest release: with Lore's clone, through its installer, which brings Lore Desktop too; with the npm package alone, through npm",
     options: [],
   },
   {

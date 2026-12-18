@@ -12,6 +12,7 @@ import {
   compareVersions,
   flagsFor,
   formatLike,
+  fromRelease,
   lastSyncPrompt,
   notesBetween,
   type OldReference,
@@ -391,6 +392,27 @@ describe('formatLike', () => {
     } finally {
       await rm(project, { recursive: true, force: true })
       await rm(tree, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('fromRelease', () => {
+  it("refuses a version from before npm without Lore's clone, which holds its tag", async () => {
+    const before = process.env.LORE_HOME
+    const cwd = await mkdtemp(join(tmpdir(), 'lore-reference-'))
+
+    // The engine's root is a folder without Git, and the installer's clone one that does not exist.
+    process.env.LORE_HOME = join(cwd, 'no-installer')
+
+    try {
+      await expect(fromRelease('1.4.0', ['new', 'shop'], cwd)).rejects.toMatchObject({
+        code: 'reference_failed',
+        message: expect.stringContaining('came before Lore was on npm'),
+      })
+    } finally {
+      if (before === undefined) delete process.env.LORE_HOME
+      else process.env.LORE_HOME = before
+      await rm(cwd, { recursive: true, force: true })
     }
   })
 })

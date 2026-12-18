@@ -17,6 +17,8 @@ beforeEach(async () => {
   clone = await mkdtemp(join(tmpdir(), 'lore-clone-'))
   projects = await mkdtemp(join(tmpdir(), 'lore-projects-'))
   await writeFile(join(clone, 'package.json'), JSON.stringify({ name: 'lore', version: '1.0.0' }))
+  // A clone is a Git repository: without one, the engine would look for the installer's.
+  git(clone, ['init', '-q'])
   setRoot(clone)
 })
 
@@ -158,6 +160,26 @@ describe('lore learn', () => {
       expect.stringMatching(/^Skipped .*bare: .*not a Git repository/),
     ])
     expect(Object.keys(await record())).toEqual(['billing'])
+  })
+
+  it("refuses without Lore's clone, as the npm package alone runs it", async () => {
+    const root = await project('billing', 'billing')
+    const before = process.env.LORE_HOME
+
+    await rm(join(clone, '.git'), { recursive: true, force: true })
+    // An installer's clone that does not exist, so this machine's own is never found.
+    process.env.LORE_HOME = join(projects, 'no-installer')
+
+    try {
+      expect(() => learn({ paths: [root] })).toThrow(
+        expect.objectContaining({ code: 'needs_clone' }),
+      )
+    } finally {
+      if (before === undefined) delete process.env.LORE_HOME
+      else process.env.LORE_HOME = before
+    }
+
+    expect(existsSync(join(clone, RECORD))).toBe(false)
   })
 
   it('is a command of the CLI', () => {
