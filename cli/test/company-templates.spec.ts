@@ -3,13 +3,15 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { addApp } from '../../engine/src/add.ts'
 import { checkCompany, checkText } from '../../engine/src/check.ts'
-import { initCompany } from '../../engine/src/company.ts'
-import { copyTemplate } from '../../engine/src/compose.ts'
+import { companyAt, initCompany } from '../../engine/src/company.ts'
+import { copyTemplate, templatesOf } from '../../engine/src/compose.ts'
 import type { Answers } from '../../engine/src/context.ts'
 import { generate } from '../../engine/src/generate.ts'
+import { syncCompany, syncProject, type TemplateReader } from '../../engine/src/sync.ts'
+import { cliVersion } from '../../engine/src/version.ts'
 
 // A company's templates (plan.md, step 5): files `lore new` and `lore add` lay on Lore's, before the features are cut.
 
@@ -265,5 +267,134 @@ describe("lore check on a company's templates", () => {
     ])
     expect(checkText(checked)).toContain("Not laid on Lore's templates:")
     expect(checkText(checked)).not.toContain('Edited by hand')
+  })
+})
+
+describe("lore sync with a company's templates", () => {
+  beforeAll(() => {
+    // A sync commits as the person running it, whom a test machine's Git may not know.
+    Object.assign(process.env, {
+      GIT_AUTHOR_NAME: 't',
+      GIT_AUTHOR_EMAIL: 't@t',
+      GIT_COMMITTER_NAME: 't',
+      GIT_COMMITTER_EMAIL: 't@t',
+    })
+  })
+
+  it("carries a template the company changed into a project's code.patch, with Lore's version the same", async () => {
+    root = await mkdtemp(join(tmpdir(), 'lore-company-templates-'))
+    const home = join(root, 'home')
+    const { work, remote } = await publishedCompany(root)
+    const started = await commit(work, remote, {
+      '.lore/templates/api/Dockerfile': 'FROM node:24\n',
+    })
+    const target = join(root, 'billing')
+    const followed = await companyAt({ address: remote, home })
+
+    await generate({
+      templates: templatesOf(templates, followed),
+      knowledge: followed,
+      target,
+      install: false,
+      answers: { ...ANSWERS, company: { repository: remote, revision: started } },
+    })
+    await followed.release()
+    git(['add', '-A'], target)
+    git(['commit', '--quiet', '-m', 'Start'], target)
+
+    const latest = await commit(work, remote, {
+      '.lore/templates/api/Dockerfile': 'FROM node:24\nUSER node\n',
+    })
+    const synced = await syncProject({ templates, knowledge, notes: '', cwd: target, home })
+
+    expect(synced).toMatchObject({
+      from: cliVersion(),
+      to: cliVersion(),
+      company: { from: started, to: latest },
+      code: ['Dockerfile'],
+    })
+
+    const patch = await readFile(join(target, '.lore/sync/code.patch'), 'utf8')
+    expect(patch).toContain('+USER node')
+    expect(synced.prompt).toContain(
+      `Lore ${cliVersion()} with Acme's templates at ${started.slice(0, 7)} and Lore ${cliVersion()} with Acme's templates at ${latest.slice(0, 7)}`,
+    )
+    expect(await readFile(join(target, '.lore/sync/SYNC.md'), 'utf8')).toContain('- `Dockerfile`')
+  })
+
+  it("names the company's templates that replace a file of Lore's that changed, with what Lore changed", async () => {
+    root = await mkdtemp(join(tmpdir(), 'lore-company-templates-'))
+    const work = join(root, 'rules')
+    const config = join(work, '.lore/config.json')
+
+    await initCompany({ knowledge, target: work, name: 'Acme' })
+    // As an older Lore left it, with templates of the company's: one replaces a file of Lore's, one is its own.
+    await writeFile(
+      config,
+      JSON.stringify({ ...JSON.parse(await readFile(config, 'utf8')), lore: '1.0.0' }),
+    )
+    await write(join(work, '.lore/templates/api/.swcrc'), '{ "acme": true }\n')
+    await write(join(work, '.lore/templates/api/Dockerfile'), 'FROM node:24\n')
+    await write(join(work, '.lore/templates/api/package.json'), '{}\n')
+    git(['init', '--quiet', '--initial-branch=main'], work)
+    git(['add', '-A'], work)
+    git(['commit', '--quiet', '-m', 'Before'], work)
+
+    const current = await readFile(join(templates, 'api/package.json'), 'utf8')
+    // Lore 1.0.0's .swcrc said something else; its package.json was today's.
+    const old: TemplateReader = (path) =>
+      path === 'api/.swcrc'
+        ? '{ "old": true }\n'
+        : path === 'api/package.json'
+          ? current
+          : undefined
+    const synced = await syncCompany({
+      templates,
+      knowledge,
+      notes: '',
+      cwd: work,
+      oldTemplates: async () => old,
+    })
+
+    expect(synced.templates).toEqual(['.lore/templates/api/.swcrc'])
+    expect(synced.prompt).toContain('.lore/sync/templates.patch')
+
+    const patch = await readFile(join(work, '.lore/sync/templates.patch'), 'utf8')
+    expect(patch).toContain('templates/api/.swcrc')
+    expect(patch).toContain('-{ "old": true }')
+    expect(await readFile(join(work, '.lore/sync/SYNC.md'), 'utf8')).toContain(
+      '- `.lore/templates/api/.swcrc`',
+    )
+  })
+
+  it("lists every template of the company's that replaces one of Lore's when the older ones cannot be read", async () => {
+    root = await mkdtemp(join(tmpdir(), 'lore-company-templates-'))
+    const work = join(root, 'rules')
+    const config = join(work, '.lore/config.json')
+
+    await initCompany({ knowledge, target: work, name: 'Acme' })
+    await writeFile(
+      config,
+      JSON.stringify({ ...JSON.parse(await readFile(config, 'utf8')), lore: '1.0.0' }),
+    )
+    await write(join(work, '.lore/templates/api/.swcrc'), '{ "acme": true }\n')
+    await write(join(work, '.lore/templates/api/Dockerfile'), 'FROM node:24\n')
+    git(['init', '--quiet', '--initial-branch=main'], work)
+    git(['add', '-A'], work)
+    git(['commit', '--quiet', '-m', 'Before'], work)
+
+    const synced = await syncCompany({
+      templates,
+      knowledge,
+      notes: '',
+      cwd: work,
+      oldTemplates: async () => undefined,
+    })
+
+    expect(synced.templates).toEqual(['.lore/templates/api/.swcrc'])
+    expect(existsSync(join(work, '.lore/sync/templates.patch'))).toBe(false)
+    expect(await readFile(join(work, '.lore/sync/SYNC.md'), 'utf8')).toContain(
+      "Lore 1.0.0's templates could not be read",
+    )
   })
 })

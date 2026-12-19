@@ -350,7 +350,8 @@ rules:
    1. **Done:** these decisions.
    2. **Done:** `lore new` and `lore add` lay the company's templates on, and `lore check` checks them in the
       company's repository.
-   3. `lore sync`, in a project and in the company's repository, and the Desktop's decision prompt.
+   3. **Done:** `lore sync`, in a project and in the company's repository. The decision prompt became `lore decide`'s
+      when the Desktop was removed, and names `.lore/templates/` since #13.
    4. `lore company verify`, `verify.mjs` in the npm package, and the workflow `lore company init` writes.
 
 **How Lore reaches other companies, decided on 2026-12-18:**
