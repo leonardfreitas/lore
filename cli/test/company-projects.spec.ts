@@ -85,7 +85,7 @@ describe('lore company projects', () => {
         '.context/api.md':
           '# API\n\nReplaces .lore/defaults/api/pagination.md: our lists are short.\n',
       })
-      git(['init', '--quiet', '--bare', address], root)
+      git(['init', '--quiet', '--bare', '--initial-branch=main', address], root)
       git(['push', '--quiet', address, 'HEAD:main'], target)
 
       return address
