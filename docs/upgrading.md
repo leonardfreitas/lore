@@ -206,3 +206,21 @@ The first rules split into layers, and the base's first rule checked.
   removed by hand. Before syncing, move what the team changed in `.lore/` into `.context/`, as
   `.lore/core/context.md` says; the sync's report lists it too. A rule of `.context/` that replaces one of `.lore/`
   says so on a line of its own, `Replaces .lore/<path>: <why>`, which `lore check` lists.
+
+### 1.6.0
+
+A company's own templates. Nothing Lore's templates or rules ship changes, so a project that follows no company syncs
+to the same code and the same `.lore/`.
+
+- **A project of a company's receives the company's templates.** A company keeps files of its own in
+  `.lore/templates/<template>/`, laid on Lore's templates before the features are cut (`docs/company.md`). `lore new`
+  and `lore add` write them, and `lore sync` carries what they changed in the same `code.patch`, even when Lore's
+  version stays the same. A company without templates changes nothing in its projects.
+- **In the company's repository,** `lore check` names what cannot be laid on Lore's templates, `lore company verify`
+  generates and verifies a project for each preset, or each template the company changes, and `lore decide` and
+  `lore company projects` arrive. The workflow `lore company init` writes runs `lore check` and
+  `lore company verify`; a company that already has `.github/workflows/lore.yml` keeps its own, and adds the job by
+  hand from a new company's.
+- **Lore installs through npm alone,** `npm install --global @leonardfreitas/lore`. Lore Desktop and the install
+  scripts are gone, and `lore self-update` updates through npm.
+
