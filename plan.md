@@ -668,6 +668,9 @@ they take. Its first publish is the owner's, by hand; from 1.5.0 on, the tag pub
 **Released as 1.5.1 (2026-12-18),** the same as 1.5.0, so that the tag publishes once: npm trusts the workflow only
 after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version on npm already and published nothing.
 
+**Released as 1.6.0 (2026-12-18):** a company's own templates (step 5, items 1 to 4), `lore decide` and
+`lore company projects`, and Lore Desktop and the installers removed. The tag publishes it to npm.
+
 Deploying and sending real email, which were next, wait.
 
 ## Prumo's leftovers
