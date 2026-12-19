@@ -14,13 +14,12 @@ anything is written.
 - **Prumo's history** lives in `leonardfreitas/prumo` (1.0.0 and the work after it), and before it in
   `stjosephworks/prumo`, `prumo-desktop` and `prumo-site`, all archived and private.
 - **Layout:**
-  - `engine/` is what it does: `new`, `init`, `sync`, `check`, `add`, `db`, `clean`, `company`.
+  - `engine/` is what it does: `new`, `init`, `sync`, `check`, `add`, `db`, `clean`, `company`, `decide`.
   - `cli/` is the command over the engine; it is what an AI assistant runs.
-  - `desktop/` is the Electron app, which bundles the engine into its main process.
   - `templates/` and `.lore-templates/` are the skeletons and the conventions they ship.
   - `docs/` holds what is in force.
-- **npm:** the CLI is published as `@leonardfreitas/lore` when a release is tagged, and the Desktop is built from the
-  clone by the installer, which installs that same package (step 5, "The CLI on npm").
+- **npm:** the CLI is published as `@leonardfreitas/lore` when a release is tagged, and is the one way Lore installs
+  and updates. Lore Desktop and the installers were removed on 2026-12-18 (step 5, "Lore Desktop removed").
 - **Branches:** `main`, plus short `task/`, `fix/`, `chore/`, `docs/` and `refactor/` branches merged by pull request,
   which the owner merges; `main`'s ruleset enforces it.
 - **A release** is the root `package.json` version, merged to `main` and tagged `v<version>`.
@@ -32,10 +31,6 @@ anything is written.
 
 - The clone is `~/Developer/LeoFreitas/lore`. `pnpm install` at the root. `pnpm add -g ./cli` links the global `lore`
   to this clone. The global `prumo` stays linked to the `prumo` clone, beside it.
-- **On this Mac, native modules need an SDK pointer.** `node-pty`, `macos-alias` and `fs-xattr` only compile with
-  `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`: Xcode 26.6's linker rejects the 27.2 SDK of the
-  Command Line Tools. Use it for `pnpm install`, `pnpm --filter desktop start` and `smoke`. This is the machine, not
-  the repository.
 - **Never run `pnpm setup` here:** it replaced corepack's pnpm with a shim that called itself forever.
 - The `prumo` clone, `~/Developer/LeoFreitas/prumo`, stays as it is while a Prumo project still has to reach 1.0.0
   with `prumo upgrade`. Old folders in `~/Developer/LeoFreitas/stjoseph/` hold the archived repositories.
@@ -404,7 +399,8 @@ need the machine's SDK, it updates itself in two steps, and it is half of the CI
    **Order, one pull request at a time:**
    1. **Done:** these decisions.
    2. **Done:** `lore decide` and `lore company projects`.
-   3. The Desktop and the installers removed, with every document that names them.
+   3. **Done:** the Desktop and the installers removed, with every document that names them. The CI's Windows job
+      installs and runs the npm package in place of the installer's job.
 
 **Order, one pull request at a time:**
 1. **Done:** these decisions.

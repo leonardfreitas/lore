@@ -95,7 +95,7 @@ person's, so it lives on any Git host.
 
 `lore company use` clones the repository with the person's own `git`, so a private repository needs no token in
 Lore, or brings an existing clone up to the main branch's last commit, and makes it the default company. The clones
-sit beside where Lore is installed: `${XDG_DATA_HOME:-~/.local/share}/lore-companies/` on macOS and Linux,
+sit in the machine's data folder: `${XDG_DATA_HOME:-~/.local/share}/lore-companies/` on macOS and Linux,
 `%LOCALAPPDATA%\Lore\companies\` on Windows, or wherever `LORE_COMPANIES` says, one folder per address
 (`github.com/acme/rules`).
 

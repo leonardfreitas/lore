@@ -14,8 +14,7 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "lore": "node cli/src/cli.ts",
-    "desktop": "pnpm --filter desktop start"
+    "lore": "node cli/src/cli.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.13",

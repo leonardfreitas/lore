@@ -1,5 +1,5 @@
-// What the engine asks when an answer did not come as a flag. The CLI answers it in a terminal; the Desktop answers with
-// its form, so it passes every flag and never asks.
+// What the engine asks when an answer did not come as a flag. The CLI answers it in a terminal; a caller that passes
+// every flag, as a script with --json does, is never asked.
 import type { App, WebFramework } from './apps.ts'
 import type { AppType } from './compose.ts'
 import type { Answers } from './context.ts'

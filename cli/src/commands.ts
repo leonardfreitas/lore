@@ -212,7 +212,7 @@ export const COMMANDS: CommandHelp[] = [
     name: 'self-update',
     usage: 'lore self-update',
     summary:
-      "Bring Lore to the latest release: with Lore's clone, through its installer, which brings Lore Desktop too; with the npm package alone, through npm",
+      'Bring Lore to the latest release, through npm; a Lore that runs from a clone of its repository is updated with git there',
     options: [],
   },
   {

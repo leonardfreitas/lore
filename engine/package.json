@@ -2,7 +2,7 @@
   "name": "@lore/engine",
   "private": true,
   "type": "module",
-  "description": "Lore's engine: what the CLI and the Desktop both run.",
+  "description": "Lore's engine: what the CLI runs.",
   "scripts": {
     "lint": "biome check",
     "typecheck": "tsc --noEmit"
