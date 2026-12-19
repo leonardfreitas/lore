@@ -318,7 +318,8 @@ own organization that every project draws from. What was built stays, except wha
 8. **`lore new` keeps its form,** filled in from the company's presets. A library with rules and no template is not
    offered until it has one.
 9. **The Desktop loses** running apps, ports, the database and the terminal. It becomes where a team reads the rules,
-   proposes decisions, and sees which projects are behind or have exceptions.
+   proposes decisions, and sees which projects are behind or have exceptions. Reversed on 2026-12-18: the Desktop is
+   removed, and those two go to the CLI (below, "Lore Desktop removed").
 10. **Proved first with a team of the owner's and two real projects,** before anyone else's.
 
 **Found while deciding:**
@@ -382,6 +383,28 @@ It was also the one command the npm package could not run. The command, the Desk
 the installers' carrying of it go; the owner brings a project's rule into Lore by hand, with an assistant in the clone.
 Whether a company may lock a rule (not for now) and the code half of `lore upgrade` (`lore sync` does it) were
 decided in item 6.
+
+**Lore Desktop removed, decided on 2026-12-18.** It reverses item 9 above. After the cut of item 7, the Desktop did
+little the CLI does not: it created and adopted projects, as `lore new` and `lore init` do, showed the company's rules,
+which its repository shows, and checked projects, as `lore check` does. Lore's user is an assistant in a terminal, and
+its owner works in an editor with one. What it cost was large: the installers exist to build it, its native modules
+need the machine's SDK, it updates itself in two steps, and it is half of the CI.
+1. **What only the Desktop did goes to the CLI first:**
+   - `lore decide`, in a working copy of the company's repository, proposes a decision as the Company screen did:
+     `--title`, `--decided`, `--options`, `--why` and `--rules`, asked in a terminal when left out. It writes the
+     decision on a branch of its own and prints the prompt for the assistant, which names `.lore/templates/` beside
+     the rules, as item 7 of the templates says of the Desktop's.
+   - `lore company projects`, in the company's repository, reads `.lore/projects/`, clones each project shallowly with
+     the person's own `git`, as `lore company use` does, and checks it: behind the company, not listed, and its
+     exceptions, those several projects make set apart, since they say a rule is wrong (item 7 above).
+2. **Then the Desktop goes,** with what exists for it: `desktop/`, the installers, the CI's installer and Desktop jobs,
+   and Lore's own update in two steps. Lore installs and updates through npm alone, and `lore sync` finds a version
+   before 1.5.0 only in a clone of Lore's repository it runs from.
+
+   **Order, one pull request at a time:**
+   1. These decisions.
+   2. `lore decide` and `lore company projects`.
+   3. The Desktop and the installers removed, with every document that names them.
 
 **Order, one pull request at a time:**
 1. **Done:** these decisions.
