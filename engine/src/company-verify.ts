@@ -79,14 +79,15 @@ function templateFlags(folder: string): Pick<Flags, 'types' | 'alone' | 'monorep
   return { types: folder, alone: true, monorepo: false }
 }
 
-// A project's name: lowercase letters, digits and hyphens, starting with a letter.
+// A project's name: lowercase letters, digits and hyphens, after `verify-`, so a preset or a template named `api`
+// does not take a name a workspace keeps for its apps.
 function projectName(name: string): string {
   const cleaned = name
     .toLowerCase()
     .replaceAll(/[^a-z0-9-]+/g, '-')
-    .replaceAll(/^[^a-z]+|-+$/g, '')
+    .replaceAll(/^-+|-+$/g, '')
 
-  return cleaned === '' ? 'project' : cleaned
+  return cleaned === '' ? 'verify' : `verify-${cleaned}`
 }
 
 /**

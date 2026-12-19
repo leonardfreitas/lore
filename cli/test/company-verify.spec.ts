@@ -79,7 +79,7 @@ describe('the projects lore company verify generates', () => {
     roots.push(folder)
     const saas = await resolveAnswers(defined(cases[0]).flags, EVERY_FEATURE, folder)
 
-    expect(saas.name).toBe('saas-app')
+    expect(saas.name).toBe('verify-saas-app')
     expect(saas.architecture).toBe('monorepo')
     expect(saas.mcp).toBe(false)
     expect(saas.multiTenant).toBe(true)
@@ -122,6 +122,7 @@ describe('the projects lore company verify generates', () => {
 describe('lore company verify', () => {
   it('generates from the working copy, runs the script on each, and keeps only what failed', async () => {
     const work = await company({
+      '.lore/presets/api.json': JSON.stringify({ types: ['api'], architecture: 'alone' }),
       '.lore/presets/good.json': JSON.stringify({ types: ['api'], architecture: 'alone' }),
       '.lore/presets/broken.json': JSON.stringify({ types: ['api'], architecture: 'alone' }),
       '.lore/templates/api/src/acme.ts': 'export const acme = true\n',
@@ -169,19 +170,26 @@ process.exit(target.endsWith('broken') ? 1 : 0)
     expect(recorded.map((each) => [each.rest, each.template, each.rule])).toEqual([
       [['--types', 'api', '--architecture', 'alone'], true, true],
       [['--types', 'api', '--architecture', 'alone'], true, true],
+      [['--types', 'api', '--architecture', 'alone'], true, true],
     ])
-    expect(lines).toEqual(['The preset broken: api, alone.', 'The preset good: api, alone.'])
+    expect(lines).toEqual([
+      'The preset api: api, alone.',
+      'The preset broken: api, alone.',
+      'The preset good: api, alone.',
+    ])
+    // A preset named after a type still makes a project, though a workspace keeps that name for its app.
     expect(verified.cases.map((each) => [each.name, each.passed])).toEqual([
+      ['api', true],
       ['broken', false],
       ['good', true],
     ])
 
-    const [broken, good] = verified.cases
+    const [, broken, good] = verified.cases
     const kept = defined(broken?.kept)
     roots.push(join(kept, '..'))
 
     expect(existsSync(kept)).toBe(true)
-    expect(existsSync(defined(recorded[1]).target)).toBe(false)
+    expect(existsSync(defined(recorded[2]).target)).toBe(false)
     expect(good?.kept).toBeUndefined()
 
     const config = JSON.parse(await readFile(join(kept, '.lore', 'config.json'), 'utf8'))
