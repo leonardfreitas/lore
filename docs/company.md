@@ -53,11 +53,20 @@ options weighed, why, who decided and when, and the rules it changes. Both chang
 request is the discussion, and its merge the approval. A decision is named by its date, not a number, so two pull
 requests open at once never claim the same name.
 
-Lore Desktop proposes one from its Company screen, in the person's own working copy of the repository, never in the
-clone Lore keeps, which is reset to the main branch each time it is fetched. It writes
-`.lore/decisions/<YYYY-MM-DD>-<subject>.md`, with what was decided, the options weighed, why, who proposed it and when,
-and the rules it changes, as one commit on `lore/decision-<YYYY-MM-DD>-<subject>`. It then gives a prompt for the
-person's assistant to change those rules on the same branch. Pushing and opening the pull request are the person's.
+`lore decide` proposes one in the person's own working copy of the repository, never in the clone Lore keeps, which is
+reset to the main branch each time it is fetched:
+
+```sh
+lore decide --title "Cursor pagination" --decided "Every list is paginated by cursor." \
+  --options "Offset, or a cursor." --why "An offset skips rows that arrive while someone reads." \
+  --rules defaults/api/pagination.md
+```
+
+In a terminal it asks for what the flags leave out. It writes `.lore/decisions/<YYYY-MM-DD>-<subject>.md`, with what
+was decided, the options weighed, why, who proposed it and when, and the rules it changes, as one commit on
+`lore/decision-<YYYY-MM-DD>-<subject>`. It then prints a prompt for the person's assistant to change those rules, and
+the company's templates when the decision changes the code a project starts with, on the same branch. Pushing and
+opening the pull request are the person's.
 
 ## A preset
 
@@ -148,3 +157,9 @@ block left open or closed twice.
 
 It lists every exception the project makes too, which is what a company reads to see a rule its projects keep
 replacing. A company does not lock a rule of its own: to a project, a company's rule is a default.
+
+`lore company projects`, in the company's repository, does it for every project `.lore/projects/` lists: it clones each
+one shallowly with the person's own `git`, so a private project needs no token, and checks it. It says, a line a
+project, which is behind and by how much, which has a file of `.lore/` edited by hand, how many exceptions each makes,
+and which could not be cloned. Last, it sets apart an exception several projects make, the sign that a rule is wrong
+and goes back to the company as a decision.

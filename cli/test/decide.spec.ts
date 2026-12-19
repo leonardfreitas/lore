@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -7,6 +7,7 @@ import { initCompany } from '../../engine/src/company.ts'
 import { decisionPrompt, proposeDecision, rulesOf, subjectOf } from '../../engine/src/decide.ts'
 
 const knowledge = resolve(import.meta.dirname, '../../.lore-templates')
+const cli = resolve(import.meta.dirname, '../src/cli.ts')
 
 function git(args: string[], cwd: string): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8' })
@@ -84,6 +85,49 @@ describe('a proposed decision', () => {
       ]),
     )
     expect(proposed.prompt).toContain('Never edit .lore/lore/')
+    expect(proposed.prompt).toContain('.lore/templates/<template>/')
+  })
+
+  it('is proposed by lore decide, from its flags, and refused without a title outside a terminal', async () => {
+    const work = await company()
+    const decide = (args: string[]) => {
+      const result = spawnSync(process.execPath, [cli, 'decide', ...args, '--json'], {
+        cwd: join(work, '.lore', 'decisions'),
+        encoding: 'utf8',
+      })
+      return { status: result.status, body: JSON.parse(result.stdout) }
+    }
+
+    expect(decide(['--decided', 'Cursors.', '--why', 'Offsets skip rows.'])).toMatchObject({
+      status: 1,
+      body: { ok: false, error: { code: 'invalid_input', message: 'A decision needs title.' } },
+    })
+
+    const proposed = decide([
+      '--title',
+      'Cursor pagination',
+      '--decided',
+      'Every list is paginated by cursor.',
+      '--options',
+      'Offset, or a cursor.',
+      '--why',
+      'An offset skips rows that arrive while someone reads.',
+      '--rules',
+      'defaults/api/pagination.md,defaults/client/data.md',
+    ])
+
+    expect(proposed).toMatchObject({
+      status: 0,
+      body: {
+        ok: true,
+        command: 'decide',
+        data: { branch: expect.stringContaining('cursor-pagination') },
+      },
+    })
+    expect(git(['branch', '--show-current'], work).trim()).toBe(proposed.body.data.branch)
+    expect(await readFile(join(work, proposed.body.data.file), 'utf8')).toContain(
+      '- `.lore/company/defaults/api/pagination.md`\n- `.lore/company/defaults/client/data.md`',
+    )
   })
 
   it('leaves the rules to the assistant when none is named', async () => {
