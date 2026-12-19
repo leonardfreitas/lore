@@ -135,6 +135,7 @@ tree, or `--force`, and removes the reports in `.prumo/upgrades/`. An older Prum
 | `lore company init <folder> --name <company>` | Writes a company's repository of rules into an empty folder, with Lore's at this version, and runs `git init`. [`docs/company.md`](docs/company.md) describes it |
 | `lore company use <address>` | Clones a company's repository with your own `git`, or brings the clone up to date, and makes it the default company |
 | `lore company projects` | In a company's repository: clones each project it lists with your own `git` and checks it, then sets apart the exceptions several projects make |
+| `lore company verify` | In a company's repository: generates each preset, or without presets each template it changes, from the working copy with every feature, and verifies it as Lore's CI does. Needs `pnpm` and Docker |
 | `lore decide` | In a company's repository: proposes a decision, as a file of `.lore/decisions/` on a branch of its own, and prints the prompt that has your assistant change the rules to match |
 | `lore add <type> [name]` | Inside a workspace: adds an app, named after its type unless a name is given, as `lore add web backoffice` or `lore add web:next shop`. It gets the next free port, the shared contract, the API's trust when it is a web app, and the `.lore/` areas it needs. Only the Lore version that generated the project adds to it |
 | `lore db` | Inside a project with an API: creates the development database in Docker and writes its URL into `.env` |

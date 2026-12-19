@@ -352,7 +352,9 @@ rules:
       company's repository.
    3. **Done:** `lore sync`, in a project and in the company's repository. The decision prompt became `lore decide`'s
       when the Desktop was removed, and names `.lore/templates/` since #13.
-   4. `lore company verify`, `verify.mjs` in the npm package, and the workflow `lore company init` writes.
+   4. **Done:** `lore company verify`, `verify.mjs` in the npm package, and the workflow `lore company init` writes.
+      What a preset leaves out is answered with every feature; without presets, the `workspace` template is proved
+      by an API and a web app, and a worker's beside an API.
 
 **How Lore reaches other companies, decided on 2026-12-18:**
 1. **Any company, as open source.** This replaces the private Lore of 2026-11-11: anyone may use it.

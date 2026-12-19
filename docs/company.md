@@ -46,6 +46,14 @@ choose are cut, so a file of the company's marks what belongs to a feature or a 
 `// lore:staff` to `// lore:end-staff`, in the files Lore cuts: `src/`, `test/`, `.env.example`, `README.md`,
 `app.config.ts` and `jest.config.js`. A project receives them as code, never in its `.lore/`.
 
+`lore company verify`, in the company's repository, proves them: it generates a project for each preset, from the
+working copy as it stands, its templates laid on Lore's and its rules in `.lore/`, and runs Lore's `verify.mjs` on it,
+the checks Lore's own CI runs: lint, typecheck, tests, build, the API against Postgres in Docker, and a commit through
+the pre-commit hook. What a preset leaves out is answered with every feature, so no marker cuts the company's code
+away. Without presets it generates each template the company changes, alone and with every feature: a worker beside
+an API, and `workspace` as an API and a web app. A project that fails is kept, and the command names where. It needs
+`pnpm` and Docker, and the ports 3000, 4173 and 5432 free, or `LORE_DB_PORT` for the database.
+
 ## A decision
 
 A rule says what holds today, and is what an assistant reads. Its decision keeps, for people, what was decided, the
@@ -144,7 +152,9 @@ opens a pull request for. It needs a clean work tree, and refuses a branch an ea
 
 Lore writes `.lore/SHA256SUMS` beside what it writes in `.lore/`, in the format `sha256sum` reads, and
 `.github/workflows/lore.yml`, which checks it in each pull request: a file edited, added or removed by hand fails
-it. The CI needs neither Lore nor the company, whose repository is private, so it holds no secret. In a project the sums cover all
+it. In a project the CI needs neither Lore nor the company, whose repository is private, so it holds no secret. In
+the company's repository the workflow runs Lore too, at the version its `.lore/config.json` names, from npm: `lore check`, then
+`lore company verify`. In a project the sums cover all
 of `.lore/` but `config.json`, where a project adds its languages, and the last sync's report; in the company's
 repository, `.lore/lore/`.
 

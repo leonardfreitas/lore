@@ -1,8 +1,9 @@
 // Builds the npm package of the `lore` command, @leonardfreitas/lore, in dist/package/, and packs it into
-// dist/lore.tgz. dist/ sits outside every package of the workspace, whose tools would read the templates as their own. Node runs TypeScript only outside node_modules, so the CLI and the engine are compiled to JavaScript,
-// in the layout of the repository, beside the files the engine reads: the templates, the knowledge base and the
-// release notes. Published by .github/workflows/publish.yml when a release is tagged; the CI installs the tarball it
-// builds to prove it.
+// dist/lore.tgz. dist/ sits outside every package of the workspace, whose tools would read the templates as their own.
+// Node runs TypeScript only outside node_modules, so the CLI and the engine are compiled to JavaScript, in the layout
+// of the repository, beside the files the engine reads: the templates, the knowledge base, the release notes, and the
+// script `lore company verify` runs on each project it generates. Published by .github/workflows/publish.yml when a
+// release is tagged; the CI installs the tarball it builds to prove it.
 //
 //   node cli/scripts/package.mjs     prints the tarball's path
 import { execFileSync, execSync } from 'node:child_process'
@@ -33,7 +34,16 @@ execFileSync(
 // What Git tracks of the files the engine reads: never a template's node_modules.
 const files = execFileSync(
   'git',
-  ['ls-files', '--', 'templates', '.lore-templates', 'docs/upgrading.md', 'LICENSE', 'README.md'],
+  [
+    'ls-files',
+    '--',
+    'templates',
+    '.lore-templates',
+    'docs/upgrading.md',
+    'cli/scripts/verify.mjs',
+    'LICENSE',
+    'README.md',
+  ],
   { cwd: root, encoding: 'utf8' },
 )
   .split('\n')

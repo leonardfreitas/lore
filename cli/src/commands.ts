@@ -148,9 +148,9 @@ export const COMMANDS: CommandHelp[] = [
   {
     name: 'company',
     usage:
-      'lore company init <folder> --name <company> | lore company use <address> | lore company projects',
+      'lore company init <folder> --name <company> | lore company use <address> | lore company projects | lore company verify',
     summary:
-      "init writes a company's repository of rules into an empty folder, with Lore's at this version, and runs git init; use clones a company's repository with your own git, or brings the clone up to date, and makes it the default; projects, in a company's repository, clones each project it lists with your own git and checks it: behind, unlisted, edited by hand, and the exceptions several projects make",
+      "init writes a company's repository of rules into an empty folder, with Lore's at this version, and runs git init; use clones a company's repository with your own git, or brings the clone up to date, and makes it the default; projects, in a company's repository, clones each project it lists with your own git and checks it: behind, unlisted, edited by hand, and the exceptions several projects make; verify, in a company's repository, generates each preset, or without presets each template it changes, from the working copy with every feature, and verifies it as Lore's CI does: lint, typecheck, test, build, the API against Postgres in Docker",
     options: [
       { flag: '--name <company>', description: "With init: the company's name" },
       JSON_OPTION,

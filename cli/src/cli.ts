@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import * as prompt from '@clack/prompts'
 import { addApp } from '../../engine/src/add.ts'
@@ -25,6 +25,7 @@ import {
   refuseOtherVersion,
   useCompany,
 } from '../../engine/src/company.ts'
+import { companyVerifiedText, verifyCompany } from '../../engine/src/company-verify.ts'
 import { templatesOf } from '../../engine/src/compose.ts'
 import { convert, isPrumoProject } from '../../engine/src/convert.ts'
 import { findProjectRoot, runDatabase } from '../../engine/src/database.ts'
@@ -41,6 +42,7 @@ import {
 import { projectProblem } from '../../engine/src/names.ts'
 import { CliError, errorEnvelope, writeEnvelope } from '../../engine/src/output.ts'
 import { applyPreset, parseNewArgs, resolveAnswers } from '../../engine/src/questions.ts'
+import { loreRoot } from '../../engine/src/root.ts'
 import { lastSyncPrompt, syncCompany, syncProject } from '../../engine/src/sync.ts'
 import { cliVersion } from '../../engine/src/version.ts'
 import { initAsker, terminalAsker } from './asker.ts'
@@ -541,9 +543,25 @@ Next: commit it, push it to a private repository of the company's, and run \`lor
     return { data: listed, text: companyProjectsText(listed), exitCode: failed ? 1 : 0 }
   }
 
+  if (action === 'verify' && where === undefined && values.name === undefined) {
+    await requireTools(['pnpm'])
+
+    const json = values.json
+    const verified = await verifyCompany({
+      root: findProjectRoot(process.cwd()),
+      assets: requireAssets(assetsFor()),
+      script: join(loreRoot(), 'cli', 'scripts', 'verify.mjs'),
+      output: json ? 'stderr' : 'inherit',
+      announce: (line) => process.stderr.write(`${line}\n`),
+    })
+    const failed = verified.cases.some((each) => !each.passed)
+
+    return { data: verified, text: companyVerifiedText(verified), exitCode: failed ? 1 : 0 }
+  }
+
   throw new CliError(
     'usage',
-    'Usage: lore company init <folder> --name <company>, lore company use <address>, or lore company projects.',
+    'Usage: lore company init <folder> --name <company>, lore company use <address>, lore company projects, or lore company verify.',
   )
 }
 
