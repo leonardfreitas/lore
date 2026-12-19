@@ -137,9 +137,11 @@ jobs:
 `,
   company: `name: Lore
 
-# .lore/lore/ is Lore's copy of its rules, and nobody edits it: the company's own rules go in .lore/company/. This
-# fails when a file of it was edited, added or removed by hand, against the SHA256SUMS Lore writes beside it.
-# \`lore sync\` brings a new version of it.
+# .lore/lore/ is Lore's copy of its rules, and nobody edits it: the company's own rules go in .lore/company/. The first
+# job fails when a file of it was edited, added or removed by hand, against the SHA256SUMS Lore writes beside it.
+# \`lore sync\` brings a new version of it. The second runs Lore, at the version .lore/config.json names, from npm:
+# \`lore check\` reads the company's templates, and \`lore company verify\` generates each preset, or without presets
+# each template the company changes, and verifies it as Lore's own CI does, so a change that breaks a project fails here.
 on:
   pull_request:
 
@@ -159,6 +161,24 @@ jobs:
             printf 'Not written by Lore, in .lore/:\\n%s\\n' "$added"
             exit 1
           fi
+
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install Lore at the company's version
+        run: npm install --global "@leonardfreitas/lore@$(node -p "require('./.lore/config.json').lore")"
+      - name: lore check
+        run: lore check
+      - name: lore company verify
+        run: lore company verify
 `,
 }
 

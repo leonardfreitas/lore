@@ -160,6 +160,43 @@ jobs:
           node cli/scripts/verify.mjs ${{ runner.temp }}/floor
           --types api,web --architecture monorepo
 
+  # A company's repository as `lore company init` writes it, with a template of its own and a preset, proved as the
+  # workflow that command writes proves it: `lore check`, then `lore company verify`, from the npm package.
+  company:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install
+      - name: Install the npm package
+        run: |
+          tarball=$(node cli/scripts/package.mjs)
+          npm install --global --prefix "$RUNNER_TEMP/npm" --no-audit --no-fund "$tarball"
+          echo "$RUNNER_TEMP/npm/bin" >> "$GITHUB_PATH"
+      # The API's README replaced, with a part only a project with email keeps.
+      - name: A company with a template and a preset
+        working-directory: ${{ runner.temp }}
+        run: |
+          lore company init acme --name Acme
+          cd acme
+          mkdir -p .lore/templates/api
+          printf '# Acme API\n\n<!-- lore:email -->\nMail goes out through Acme.\n<!-- lore:end-email -->\n' > .lore/templates/api/README.md
+          printf '{ "types": ["api"], "architecture": "alone" }\n' > .lore/presets/api.json
+          git add --all
+          git -c user.name=ci -c user.email=ci@localhost commit --quiet --message 'Acme'
+      - run: lore check
+        working-directory: ${{ runner.temp }}/acme
+      - run: lore company verify
+        working-directory: ${{ runner.temp }}/acme
+
   # Windows, natively: the project in a Windows folder, run by the Windows Node and pnpm.
   repository-windows:
     name: repository (windows)
@@ -261,7 +298,7 @@ jobs:
   # passed, and a job that failed, was cancelled or was skipped fails it.
   ci:
     if: always()
-    needs: [repository, generated, floor, repository-windows, generated-windows]
+    needs: [repository, generated, floor, company, repository-windows, generated-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
