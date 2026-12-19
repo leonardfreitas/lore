@@ -509,7 +509,7 @@ describe('lore sync with a company', () => {
       [['error', 'edited', '.lore/lore/defaults/api/pagination.md']],
     )
 
-    const synced = await syncCompany({ knowledge, notes: '', cwd: work })
+    const synced = await syncCompany({ templates, knowledge, notes: '', cwd: work })
 
     expect(synced).toMatchObject({
       from: '1.0.0',
@@ -532,6 +532,6 @@ describe('lore sync with a company', () => {
     expect(checkCompany(work)).toMatchObject({ scope: 'company', passed: true, findings: [] })
 
     // Once synced, it is up to date.
-    expect((await syncCompany({ knowledge, notes: '', cwd: work })).upToDate).toBe(true)
+    expect((await syncCompany({ templates, knowledge, notes: '', cwd: work })).upToDate).toBe(true)
   })
 })

@@ -1,5 +1,13 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -7,13 +15,14 @@ import { appsOf } from './apps.ts'
 import { commitAll, own, refuseUnfit, startBranch } from './branch.ts'
 import type { ChildOutput } from './command.ts'
 import { type CompanyRules, companyAt, readCompany } from './company.ts'
+import { templatesOf } from './compose.ts'
 import { type Answers, type CompanyLink, writeContext } from './context.ts'
 import { findProjectRoot, readConfig } from './database.ts'
 import { generate } from './generate.ts'
 import { validateProjectName } from './names.ts'
 import { CliError } from './output.ts'
 import { loreClone } from './root.ts'
-import { writeSums, writeWorkflow } from './sums.ts'
+import { filesUnder, writeSums, writeWorkflow } from './sums.ts'
 import { cliVersion, PACKAGE } from './version.ts'
 
 // The first version of Lore, and so the oldest a project can be synced from.
@@ -416,6 +425,21 @@ function moves(synced: { from: string; to: string; company?: CompanyMove }): str
   ]
 }
 
+// What the two references of a project's sync were generated from: Lore's two versions, each with the company's
+// templates at its commit when the project follows one.
+function referencesOf(synced: { from: string; to: string; company?: CompanyMove }): string {
+  const company = synced.company
+
+  if (company === undefined) {
+    return `Lore ${synced.from} and ${synced.to}`
+  }
+
+  const at = (version: string, revision: string) =>
+    `Lore ${version} with ${company.name}'s templates at ${short(revision)}`
+
+  return `${at(synced.from, company.from)} and ${at(synced.to, company.to)}`
+}
+
 // The prompt that starts an assistant on a project's sync, which differs for an adopted project and with nothing to
 // patch.
 export function syncPrompt(synced: {
@@ -435,7 +459,7 @@ export function syncPrompt(synced: {
     )
   } else if (synced.code) {
     steps.push(
-      `Apply ${SYNC_PATH}/code.patch, which is what Lore ${synced.from} and ${synced.to} generate differently for this project's answers. Try \`git apply --3way\`, and resolve what does not apply by hand, keeping what the team changed on purpose. A file the project removed on purpose, such as the database setup after \`lore clean\`, stays removed.`,
+      `Apply ${SYNC_PATH}/code.patch, which is what ${referencesOf(synced)} generate differently for this project's answers. Try \`git apply --3way\`, and resolve what does not apply by hand, keeping what the team changed on purpose. A file the project removed on purpose, such as the database setup after \`lore clean\`, stays removed.`,
     )
   }
 
@@ -516,11 +540,9 @@ ${synced.notes === '' ? 'No notes were written for these releases.' : synced.not
       : `The sync replaced these files. What the team had changed, against what it was given:\n\n\`\`\`diff\n${synced.teamDiff.trimEnd()}\n\`\`\``
   const code = synced.adopted
     ? 'This project was adopted with `lore init`, so its code is its own and there is no patch. The rules above apply as `.lore/core/adoption.md` says.'
-    : synced.from === synced.to
-      ? `Lore's version did not change, so neither did the code it generates: there is nothing to patch.`
-      : synced.code.length === 0
-        ? `Lore ${synced.from} and ${synced.to} generate the same code for this project's answers: there is nothing to patch.`
-        : `\`code.patch\` holds what Lore ${synced.from} and ${synced.to} generate differently for this project's answers, ${synced.code.length} file${synced.code.length === 1 ? '' : 's'}:\n\n${synced.code.map((file) => `- \`${file}\``).join('\n')}`
+    : synced.code.length === 0
+      ? `${referencesOf(synced)} generate the same code for this project's answers: there is nothing to patch.`
+      : `\`code.patch\` holds what ${referencesOf(synced)} generate differently for this project's answers, ${synced.code.length} file${synced.code.length === 1 ? '' : 's'}:\n\n${synced.code.map((file) => `- \`${file}\``).join('\n')}`
   const applied =
     synced.applied.length === 0
       ? ''
@@ -701,7 +723,7 @@ export async function syncProject({
         // Within one version, this CLI is the one that wrote the project, so it rebuilds it from the earlier commit.
         earlier = await companyFor(company, home, company.from)
         await generate({
-          templates,
+          templates: templatesOf(templates, earlier),
           knowledge: earlier,
           target: oldTarget,
           answers: {
@@ -728,7 +750,7 @@ export async function syncProject({
       }
 
       await generate({
-        templates,
+        templates: templatesOf(templates, latest),
         knowledge: latest ?? knowledge,
         target: newTarget,
         answers: {
@@ -927,7 +949,143 @@ export type CompanySynced = {
   changed: string[]
   // The company's files that replace one of Lore's that changed, to compare with Lore's new one.
   review: string[]
+  // The company's templates, as `.lore/templates/api/Dockerfile`, at the path of a file of Lore's templates that
+  // changed: what Lore changed is in `.lore/sync/templates.patch`.
+  templates: string[]
   prompt?: string
+}
+
+/** Reads a file of Lore's templates at one version, as `api/src/main.ts`; undefined when that version had none. */
+export type TemplateReader = (path: string) => string | undefined
+
+/** Lore's templates at a version, read into `scratch`; undefined when they cannot be had. */
+export type OldTemplates = (version: string, scratch: string) => Promise<TemplateReader | undefined>
+
+// A template's file as Lore ships it: in its npm package, a .gitignore travels as `gitignore`.
+function shipped(folder: string, path: string): string | undefined {
+  for (const candidate of [path, path.replace(/(^|\/)\.gitignore$/, '$1gitignore')]) {
+    const file = join(folder, ...candidate.split('/'))
+
+    if (existsSync(file)) {
+      return readFileSync(file, 'utf8')
+    }
+  }
+
+  return undefined
+}
+
+// Lore's templates at a version: from the clone's tag when it holds it, which works offline, and otherwise from the
+// version's npm package, unpacked with the system's tar.
+export const templatesAt: OldTemplates = async (version, scratch) => {
+  const clone = loreClone()
+  const tag = `v${version}`
+
+  if (
+    clone !== undefined &&
+    spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`], { cwd: clone })
+      .status === 0
+  ) {
+    return (path) => {
+      const shown = spawnSync('git', ['show', `${tag}:templates/${path}`], {
+        cwd: clone,
+        encoding: 'utf8',
+      })
+
+      return shown.status === 0 ? shown.stdout : undefined
+    }
+  }
+
+  if (compareVersions(version, NPM_FLOOR) < 0) {
+    return undefined
+  }
+
+  const packed = await capture(
+    'npm',
+    ['pack', `${PACKAGE}@${version}`, '--silent', '--pack-destination', scratch],
+    { cwd: scratch, shell: process.platform === 'win32' },
+  )
+  const tarball = packed.stdout.trim().split('\n').at(-1)
+
+  if (packed.status !== 0 || tarball === undefined || tarball === '') {
+    return undefined
+  }
+
+  const unpacked = await capture('tar', ['-xzf', tarball], { cwd: scratch })
+
+  return unpacked.status === 0
+    ? (path) => shipped(join(scratch, 'package', 'templates'), path)
+    : undefined
+}
+
+/**
+ * The company's templates that replace a file of Lore's that changed between two versions, and what Lore changed in
+ * them, as a patch over `templates/`. Without the earlier version's templates, every one that replaces a file of
+ * Lore's now, and no patch.
+ */
+async function templatesToReview(
+  root: string,
+  templates: string,
+  from: string,
+  oldTemplates: OldTemplates,
+): Promise<{ files: string[]; patch: string; unread: boolean }> {
+  // A file inside a template's folder: the folder's README is the company's own.
+  const own = filesUnder(join(root, '.lore', 'templates')).filter((path) => path.includes('/'))
+
+  if (own.length === 0) {
+    return { files: [], patch: '', unread: false }
+  }
+
+  const scratch = mkdtempSync(join(tmpdir(), 'lore-templates-'))
+  const now = (path: string) => shipped(templates, path)
+  const named = (paths: string[]) => paths.map((path) => `.lore/templates/${path}`)
+
+  try {
+    const old = await oldTemplates(from, scratch)
+
+    if (old === undefined) {
+      return {
+        files: named(own.filter((path) => now(path) !== undefined)),
+        patch: '',
+        unread: true,
+      }
+    }
+
+    const changed = own.filter((path) => old(path) !== now(path))
+
+    if (changed.length === 0) {
+      return { files: [], patch: '', unread: false }
+    }
+
+    // One repository holds Lore's files at the earlier version as a commit, so the later ones are a plain diff.
+    const repository = join(scratch, 'diff')
+    const lay = (read: TemplateReader) => {
+      for (const path of changed) {
+        const text = read(path)
+
+        if (text !== undefined) {
+          mkdirSync(dirname(join(repository, 'templates', path)), { recursive: true })
+          writeFileSync(join(repository, 'templates', path), text)
+        }
+      }
+    }
+
+    mkdirSync(repository, { recursive: true })
+    git(['init', '--quiet'], repository)
+    lay(old)
+    git(['add', '-A'], repository)
+    git(['commit', '--quiet', '--allow-empty', '-m', 'old'], repository)
+    rmSync(join(repository, 'templates'), { recursive: true, force: true })
+    lay(now)
+    git(['add', '-A'], repository)
+
+    return {
+      files: named(changed),
+      patch: git(['diff', '--cached', '--', '.'], repository),
+      unread: false,
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
 }
 
 function companyReport(synced: {
@@ -937,6 +1095,8 @@ function companyReport(synced: {
   notes: string
   changed: string[]
   review: string[]
+  templates: string[]
+  unread: boolean
 }): string {
   const changed =
     synced.changed.length === 0
@@ -962,14 +1122,34 @@ ${changed}
 ## The company's rules to review
 
 ${review}
+
+## The company's templates to review
+
+${
+  synced.templates.length === 0
+    ? "None: no file of the company's templates replaces one of Lore's that changed."
+    : synced.unread
+      ? `Lore ${synced.from}'s templates could not be read, from npm or a tag of Lore's clone, so these are every file of the company's that replaces one of Lore's: compare each with Lore ${synced.to}'s at the same path under \`templates/\`.\n\n${synced.templates.map((file) => `- \`${file}\``).join('\n')}`
+      : `Each replaces a file of Lore's templates that changed, at the same path under \`templates/\`. What Lore changed in it is in \`templates.patch\`. Where Lore's file is gone, the company's is now a file of its own.\n\n${synced.templates.map((file) => `- \`${file}\``).join('\n')}`
+}
 `
 }
 
-export function companySyncPrompt(synced: { from: string; to: string; review: boolean }): string {
+export function companySyncPrompt(synced: {
+  from: string
+  to: string
+  review: boolean
+  templates: boolean
+}): string {
   const steps = [
     ...(synced.review
       ? [
           "For each rule of .lore/company/ that SYNC.md lists, compare it with Lore's new file at the same path under .lore/lore/, and propose what to bring over, one change at a time. Write the ones I confirm, each with its decision in .lore/decisions/, as .lore/decisions/README.md says.",
+        ]
+      : []),
+    ...(synced.templates
+      ? [
+          `For each file of .lore/templates/ that SYNC.md lists, read what Lore changed in its own file at that path, in ${SYNC_PATH}/templates.patch when it is there, and propose what to bring into the company's, one change at a time. Write the ones I confirm, each with its decision in .lore/decisions/.`,
         ]
       : []),
     'Read the release notes in SYNC.md, and tell me what in them the company may want to decide otherwise, as a rule of its own in .lore/company/. Write nothing I have not confirmed.',
@@ -988,12 +1168,16 @@ Answer in the language I usually write to you in, whatever this prompt's.`
  */
 export async function syncCompany({
   cwd,
+  templates,
   knowledge,
   notes,
+  oldTemplates = templatesAt,
 }: {
   cwd: string
+  templates: string
   knowledge: string
   notes: string
+  oldTemplates?: OldTemplates
 }): Promise<CompanySynced> {
   const root = findProjectRoot(cwd)
   const config = await readCompany(root)
@@ -1004,7 +1188,7 @@ export async function syncCompany({
 
   const from = config.lore
   const to = cliVersion()
-  const base = { from, to, company: config.company, changed: [], review: [] }
+  const base = { from, to, company: config.company, changed: [], review: [], templates: [] }
 
   if (compareVersions(from, to) === 0) {
     return { ...base, upToDate: true }
@@ -1046,7 +1230,13 @@ export async function syncCompany({
     .filter((path) => !path.startsWith('base/') && !path.startsWith('core/'))
     .map((path) => `.lore/company/${path}`)
     .filter((path) => existsSync(join(root, path)))
-  const prompt = companySyncPrompt({ from, to, review: review.length > 0 })
+  const ofTemplates = await templatesToReview(root, templates, from, oldTemplates)
+  const prompt = companySyncPrompt({
+    from,
+    to,
+    review: review.length > 0,
+    templates: ofTemplates.files.length > 0,
+  })
   const folder = join(root, SYNC)
 
   await rm(folder, { recursive: true, force: true })
@@ -1060,9 +1250,16 @@ export async function syncCompany({
       notes: existsSync(notes) ? notesBetween(await readFile(notes, 'utf8'), from, to) : '',
       changed,
       review,
+      templates: ofTemplates.files,
+      unread: ofTemplates.unread,
     }),
   )
   await writeFile(join(folder, 'PROMPT.md'), `${prompt}\n`)
+
+  if (ofTemplates.patch !== '') {
+    await writeFile(join(folder, 'templates.patch'), ofTemplates.patch)
+  }
+
   commitAll(root, `Bring Lore's rules from ${from} to ${to}`)
 
   return {
@@ -1072,6 +1269,7 @@ export async function syncCompany({
     report: `${SYNC_PATH}/SYNC.md`,
     changed,
     review,
+    templates: ofTemplates.files,
     prompt,
   }
 }

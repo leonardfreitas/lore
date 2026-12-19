@@ -211,7 +211,8 @@ on a branch of its own, `lore/sync-<version>`, so the work tree must be clean an
 
 - `.lore/` is replaced by the new version's at once, and `config.json` says the new version.
 - What the team had changed in the old `.lore/` goes into the report, to become rules in `.context/`.
-- What the two versions generate differently is written as `code.patch`, which the project's assistant applies.
+- What the two versions generate differently, with the company's templates at each commit when the project follows
+  one, is written as `code.patch`, which the project's assistant applies.
   Both references are formatted with the project's own Biome first, so the patch applies to the formatted project.
 - AGENTS.md, CLAUDE.md and `.context/INDEX.md` are carried over only where the team never changed them.
 - The prompt has the assistant propose removing from `.context/` each rule the new `.lore/` now says the same way,

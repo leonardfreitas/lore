@@ -309,7 +309,7 @@ async function runSync(args: string[], json: boolean): Promise<Result> {
     }
 
     const summary = [
-      `Brought ${synced.company}'s copy of Lore's rules from ${synced.from} to ${synced.to}, on the branch ${synced.branch}: ${synced.changed.length} files changed, ${synced.review.length} of the company's to review.`,
+      `Brought ${synced.company}'s copy of Lore's rules from ${synced.from} to ${synced.to}, on the branch ${synced.branch}: ${synced.changed.length} files changed, ${synced.review.length} of the company's rules and ${synced.templates.length} of its templates to review.`,
       `The report is ${synced.report}. Push the branch and open its pull request once reviewed. Hand this to your assistant, or print it again with \`lore sync --prompt\`:`,
       '',
       synced.prompt ?? '',

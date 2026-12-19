@@ -126,12 +126,17 @@ opens a pull request for. It needs a clean work tree, and refuses a branch an ea
 
 - **In the company's repository,** it brings `.lore/lore/` to the installed Lore's version and `config.json` with
   it. Its report, `.lore/sync/SYNC.md`, says what Lore changed and names each rule of the company's that replaces a
-  file of Lore's that changed, to compare with Lore's new one; its prompt has an assistant propose what to bring
-  over, each change with its decision.
+  file of Lore's that changed, to compare with Lore's new one. It names the same way each file of `.lore/templates/`
+  that replaces a file of Lore's templates that changed, and writes what Lore changed in them as
+  `.lore/sync/templates.patch`, reading the earlier version's templates from a tag of Lore's clone or from npm; when
+  neither has them, it names every file of the company's that replaces one of Lore's. Its prompt has an assistant
+  propose what to bring over, each change with its decision.
 - **In a project,** it fetches the company and moves the project to its main branch's latest commit; a failed fetch
   is refused. The company's `.lore/lore/` must be the installed Lore's version, so a company syncs before its
-  projects. `.lore/` is renewed, the config records the new commit, and when Lore's version changed too, what the
-  code needs is written as `.lore/sync/code.patch`, as for any project (`docs/upgrading.md`). The report quotes the
+  projects. `.lore/` is renewed, the config records the new commit, and what the code needs is written as
+  `.lore/sync/code.patch`, as for any project (`docs/upgrading.md`): its two references are Lore with the company's
+  templates, at the commit the project followed and at the latest, so a template the company changed reaches the
+  project even when Lore's version is the same. The report quotes the
   company's decisions merged since the commit the project followed, and the prompt has the project's assistant bring
   the code in line with the rules that changed.
 
