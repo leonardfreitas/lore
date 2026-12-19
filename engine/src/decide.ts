@@ -84,12 +84,13 @@ export function decisionPrompt(
 
   return `A decision of ${company}'s is proposed in this repository, on the branch ${branch}: ${file}. Read it first.
 
-Then bring ${company}'s rules in line with it, on the same branch. ${which}
+Then bring ${company}'s rules in line with it, on the same branch, and its templates when it changes the code a project starts with. ${which}
 
 1. A rule says what holds from now on, in the shape of Lore's documents in .lore/lore/. The reasons stay in the decision.
 2. A file at the path of one of Lore's, as .lore/company/defaults/api/pagination.md for .lore/lore/defaults/api/pagination.md, replaces it in every project: start from Lore's text, and change only what was decided.
-3. Never edit .lore/lore/, which is Lore's, nor the base, which no company replaces.
-4. Commit on ${branch}. I push it and open the pull request myself.`
+3. A file of .lore/templates/<template>/ at the path of one of Lore's templates replaces it in every new project, and one at a new path is added; .lore/templates/README.md says how a feature's part is marked.
+4. Never edit .lore/lore/, which is Lore's, nor the base, which no company replaces.
+5. Commit on ${branch}. I push it and open the pull request myself.`
 }
 
 /**

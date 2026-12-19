@@ -5,7 +5,13 @@ import * as prompt from '@clack/prompts'
 import { addApp } from '../../engine/src/add.ts'
 import { parseTypeEntry } from '../../engine/src/apps.ts'
 import { assetsFor, requireAssets } from '../../engine/src/assets.ts'
-import { checkCompany, checkProject, checkText } from '../../engine/src/check.ts'
+import {
+  checkCompany,
+  checkCompanyProjects,
+  checkProject,
+  checkText,
+  companyProjectsText,
+} from '../../engine/src/check.ts'
 import { cleanText, planClean } from '../../engine/src/clean.ts'
 import {
   type CompanyRules,
@@ -22,6 +28,7 @@ import {
 import { templatesOf } from '../../engine/src/compose.ts'
 import { convert, isPrumoProject } from '../../engine/src/convert.ts'
 import { findProjectRoot, runDatabase } from '../../engine/src/database.ts'
+import { proposeDecision } from '../../engine/src/decide.ts'
 import { doctor, doctorText, requireTools } from '../../engine/src/doctor.ts'
 import { generate } from '../../engine/src/generate.ts'
 import {
@@ -408,6 +415,76 @@ async function runAdd(args: string[], json: boolean): Promise<Result> {
   }
 }
 
+// What a person decides, from the flags, and in a terminal asked for what they leave out.
+const DECISION_FIELDS = [
+  { key: 'title', message: 'Title of the decision' },
+  { key: 'decided', message: 'What holds from now on' },
+  { key: 'options', message: 'The options weighed' },
+  { key: 'why', message: 'Why' },
+] as const
+
+// In a working copy of a company's repository: the decision on a branch of its own, and the assistant's prompt.
+async function runDecide(args: string[], json: boolean): Promise<Result> {
+  const { values } = parseArgs({
+    args,
+    options: {
+      title: { type: 'string' },
+      decided: { type: 'string' },
+      options: { type: 'string' },
+      why: { type: 'string' },
+      rules: { type: 'string' },
+      json: { type: 'boolean', default: false },
+    },
+  })
+  const interactive = !json && process.stdin.isTTY === true && process.stdout.isTTY === true
+  const ask = async (message: string, placeholder?: string): Promise<string> => {
+    const answer = await prompt.text({
+      message,
+      ...(placeholder === undefined ? {} : { placeholder }),
+    })
+
+    if (prompt.isCancel(answer)) {
+      throw new CliError('declined', 'Nothing was proposed.')
+    }
+
+    return answer ?? ''
+  }
+  const fields: Record<(typeof DECISION_FIELDS)[number]['key'], string> = {
+    title: '',
+    decided: '',
+    options: '',
+    why: '',
+  }
+
+  for (const { key, message } of DECISION_FIELDS) {
+    fields[key] = values[key] ?? (interactive ? await ask(message) : '')
+  }
+
+  const rules =
+    values.rules ??
+    (interactive
+      ? await ask(
+          'The rules it changes, under .lore/company/, comma-separated; none, and the assistant names them',
+          'defaults/api/pagination.md',
+        )
+      : '')
+
+  await requireTools(['git'])
+
+  const proposed = await proposeDecision({
+    root: findProjectRoot(process.cwd()),
+    proposal: { ...fields, rules: rules.split(',') },
+  })
+
+  return {
+    data: proposed,
+    text: `Proposed ${proposed.file}, as one commit on the branch ${proposed.branch}.
+Pushing it and opening the pull request are yours. First, give your assistant this prompt:
+
+${proposed.prompt}`,
+  }
+}
+
 // A company's repository: written once, then used by every person who starts a project of the company's.
 async function runCompany(args: string[]): Promise<Result> {
   const { values, positionals } = parseArgs({
@@ -455,9 +532,18 @@ Next: commit it, push it to a private repository of the company's, and run \`lor
     }
   }
 
+  if (action === 'projects' && where === undefined && values.name === undefined) {
+    const listed = await checkCompanyProjects({ root: findProjectRoot(process.cwd()) })
+    const failed = listed.projects.some(
+      (project) => 'problem' in project || !project.checked.passed,
+    )
+
+    return { data: listed, text: companyProjectsText(listed), exitCode: failed ? 1 : 0 }
+  }
+
   throw new CliError(
     'usage',
-    'Usage: lore company init <folder> --name <company>, or lore company use <address>.',
+    'Usage: lore company init <folder> --name <company>, lore company use <address>, or lore company projects.',
   )
 }
 
@@ -577,6 +663,8 @@ async function main(argv: string[]): Promise<void> {
       result = await runCheck(args)
     } else if (name === 'add') {
       result = await runAdd(args, json)
+    } else if (name === 'decide') {
+      result = await runDecide(args, json)
     } else if (name === 'company') {
       result = await runCompany(args)
     } else if (name === 'self-update') {

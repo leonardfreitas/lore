@@ -402,8 +402,8 @@ need the machine's SDK, it updates itself in two steps, and it is half of the CI
    before 1.5.0 only in a clone of Lore's repository it runs from.
 
    **Order, one pull request at a time:**
-   1. These decisions.
-   2. `lore decide` and `lore company projects`.
+   1. **Done:** these decisions.
+   2. **Done:** `lore decide` and `lore company projects`.
    3. The Desktop and the installers removed, with every document that names them.
 
 **Order, one pull request at a time:**

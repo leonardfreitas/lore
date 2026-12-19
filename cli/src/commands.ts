@@ -147,11 +147,33 @@ export const COMMANDS: CommandHelp[] = [
   },
   {
     name: 'company',
-    usage: 'lore company init <folder> --name <company> | lore company use <address>',
+    usage:
+      'lore company init <folder> --name <company> | lore company use <address> | lore company projects',
     summary:
-      "init writes a company's repository of rules into an empty folder, with Lore's at this version, and runs git init; use clones a company's repository with your own git, or brings the clone up to date, and makes it the default",
+      "init writes a company's repository of rules into an empty folder, with Lore's at this version, and runs git init; use clones a company's repository with your own git, or brings the clone up to date, and makes it the default; projects, in a company's repository, clones each project it lists with your own git and checks it: behind, unlisted, edited by hand, and the exceptions several projects make",
     options: [
       { flag: '--name <company>', description: "With init: the company's name" },
+      JSON_OPTION,
+    ],
+  },
+  {
+    name: 'decide',
+    usage: 'lore decide [options]',
+    summary:
+      "In a working copy of a company's repository, propose a decision: its file in .lore/decisions/, as one commit on a branch of its own, and the prompt that has an assistant change the company's rules and templates to match. Pushing and the pull request are yours",
+    options: [
+      {
+        flag: '--title <text>',
+        description: 'What the decision is about; it names the file and the branch',
+      },
+      { flag: '--decided <text>', description: 'What holds from now on' },
+      { flag: '--options <text>', description: 'The options weighed' },
+      { flag: '--why <text>', description: 'Why this one' },
+      {
+        flag: '--rules <list>',
+        description:
+          'Comma-separated paths under .lore/company/ it changes, as defaults/api/pagination.md; none, and the assistant names them',
+      },
       JSON_OPTION,
     ],
   },

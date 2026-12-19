@@ -1,11 +1,14 @@
 import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { promisify } from 'node:util'
 import { TEMPLATE_FOLDERS } from './apps.ts'
-import { companiesHome, companyAt, companyFolder, type Fetching } from './company.ts'
+import { companiesHome, companyAt, companyFolder, type Fetching, readCompany } from './company.ts'
 import { cutFeature, FEATURE_NAMES } from './features.ts'
 import { LANGUAGES } from './languages.ts'
+import { CliError } from './output.ts'
 import { checkSums, type Finding, filesUnder, type Scope } from './sums.ts'
 
 // `lore check` (plan.md, step 5, item 6): what a project, or a company's repository, holds against what Lore wrote,
@@ -107,7 +110,8 @@ export async function originOf(root: string): Promise<string | undefined> {
   }
 }
 
-function listedAddresses(companyRoot: string): string[] {
+/** The projects a company's `.lore/projects/` lists, by file name, each with its Git address. */
+export function listedProjects(companyRoot: string): { name: string; repository: string }[] {
   const folder = join(companyRoot, '.lore', 'projects')
 
   if (!existsSync(folder)) {
@@ -116,17 +120,24 @@ function listedAddresses(companyRoot: string): string[] {
 
   return readdirSync(folder)
     .filter((file) => file.endsWith('.json'))
+    .sort()
     .flatMap((file) => {
       try {
         const { repository } = JSON.parse(readFileSync(join(folder, file), 'utf8')) as {
           repository?: unknown
         }
 
-        return typeof repository === 'string' ? [repository] : []
+        return typeof repository === 'string'
+          ? [{ name: file.slice(0, -'.json'.length), repository }]
+          : []
       } catch {
         return []
       }
     })
+}
+
+function listedAddresses(companyRoot: string): string[] {
+  return listedProjects(companyRoot).map(({ repository }) => repository)
 }
 
 // Where the project stands against its company's main branch, fetched now, or as the clone has it when it cannot be.
@@ -388,6 +399,149 @@ export function checkText(checked: Checked): string {
       ? `${checked.scope === 'company' ? '.lore/lore/' : '.lore/'} is as Lore wrote it.`
       : 'The check failed.',
   )
+
+  return lines.join('\n')
+}
+
+/** A project a company lists, as `lore company projects` found it: checked, or why it could not be. */
+export type ListedProject = { name: string; repository: string } & (
+  | { checked: Checked }
+  | { problem: string }
+)
+
+/** An exception several of a company's projects make: what it replaces, and which projects replace it. */
+export type Repeated = { replaces: string; projects: string[] }
+
+export type CompanyProjects = { company: string; projects: ListedProject[]; repeated: Repeated[] }
+
+/**
+ * `lore company projects` (plan.md, step 5, "Lore Desktop removed"): every project a company's repository lists, each
+ * cloned shallowly with the person's own `git`, so a private one needs no token, and checked. Each company the
+ * projects follow is fetched once, before the first of its projects.
+ */
+export async function checkCompanyProjects({
+  root,
+  home = companiesHome(),
+}: {
+  root: string
+  home?: string
+}): Promise<CompanyProjects> {
+  const company = await readCompany(root)
+
+  if (company === undefined) {
+    throw new CliError(
+      'not_company',
+      `${root} is not a company's repository: its .lore/config.json names no company.`,
+    )
+  }
+
+  const scratch = await mkdtemp(join(tmpdir(), 'lore-projects-'))
+  const fetched = new Set<string>()
+  const projects: ListedProject[] = []
+
+  try {
+    for (const { name, repository } of listedProjects(root)) {
+      const clone = join(scratch, name)
+
+      try {
+        await run('git', ['clone', '--quiet', '--depth', '1', repository, clone])
+      } catch (error) {
+        projects.push({
+          name,
+          repository,
+          problem: `It could not be cloned: ${(error as Error).message.trim().split('\n').at(-1)}`,
+        })
+        continue
+      }
+
+      const config = join(clone, '.lore', 'config.json')
+
+      if (!existsSync(config)) {
+        projects.push({ name, repository, problem: 'It holds no .lore/config.json.' })
+        continue
+      }
+
+      const follows = (
+        JSON.parse(readFileSync(config, 'utf8')) as { company?: { repository?: string } }
+      ).company?.repository
+      const fetching: Fetching = follows === undefined || fetched.has(follows) ? 'none' : 'lenient'
+
+      if (follows !== undefined) {
+        fetched.add(follows)
+      }
+
+      projects.push({
+        name,
+        repository,
+        checked: await checkProject({ root: clone, home, fetching }),
+      })
+    }
+  } finally {
+    await rm(scratch, { recursive: true, force: true })
+  }
+
+  const byRule = new Map<string, string[]>()
+
+  for (const project of projects) {
+    if (!('checked' in project)) continue
+
+    for (const replaces of new Set(project.checked.exceptions.map((each) => each.replaces))) {
+      byRule.set(replaces, [...(byRule.get(replaces) ?? []), project.name])
+    }
+  }
+
+  const repeated = [...byRule]
+    .filter(([, names]) => names.length > 1)
+    .map(([replaces, names]) => ({ replaces, projects: names }))
+    .sort((a, b) => b.projects.length - a.projects.length || (a.replaces < b.replaces ? -1 : 1))
+
+  return { company: company.company, projects, repeated }
+}
+
+/** What a person reads: each project in a line, then the exceptions several make. */
+export function companyProjectsText({ company, projects, repeated }: CompanyProjects): string {
+  if (projects.length === 0) {
+    return `${company}'s .lore/projects/ lists no project yet.`
+  }
+
+  const width = Math.max(...projects.map(({ name }) => name.length))
+  const lines = [`${company}'s projects:`]
+
+  for (const project of projects) {
+    const said: string[] = []
+
+    if ('problem' in project) {
+      said.push(project.problem)
+    } else {
+      const { checked } = project
+      const edited = checked.findings.filter((finding) => finding.level === 'error').length
+      const behind = checked.company?.behind ?? 0
+
+      if (edited > 0)
+        said.push(`${edited} ${edited === 1 ? 'file' : 'files'} of .lore/ edited by hand`)
+      if (checked.company === undefined) said.push(`follows no company`)
+      else if (behind > 0) said.push(`${behind} ${behind === 1 ? 'commit' : 'commits'} behind`)
+      if (checked.exceptions.length > 0) {
+        said.push(
+          `${checked.exceptions.length} ${checked.exceptions.length === 1 ? 'exception' : 'exceptions'}`,
+        )
+      }
+      if (said.length === 0) said.push('up to date')
+    }
+
+    lines.push(`  ${project.name.padEnd(width)}  ${said.join(', ')}`)
+  }
+
+  if (repeated.length > 0) {
+    lines.push(
+      '',
+      'Exceptions several projects make, which say a rule may be wrong:',
+      ...repeated.map(
+        ({ replaces, projects: names }) =>
+          `  ${replaces}, in ${names.length} projects: ${names.join(', ')}`,
+      ),
+    )
+  }
 
   return lines.join('\n')
 }
