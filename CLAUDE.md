@@ -32,8 +32,7 @@ decides and merges ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 | The knowledge base | Markdown describing every convention a generated project must follow |
 | `templates/` | Runnable skeletons: code, not documentation |
 | `engine/` | What Lore does: generates, adopts, syncs and grows projects, and copies the right context in |
-| `cli/` | The `lore` command over the engine: what an AI assistant runs in a terminal |
-| `desktop/` | Lore Desktop, in Electron, over the same engine: what the owner works in |
+| `cli/` | The `lore` command over the engine: what an AI assistant runs in a terminal, installed through npm |
 
 A generated project receives a `.lore/` folder. From then on, any AI assistant working in that
 project reads it and knows the rules without being told them.
@@ -184,9 +183,8 @@ README.md          ← the front page
 docs/              ← Lore's own documents: what is in force. Index in docs/README.md
 .lore-templates/  ← the knowledge base. Copied into a project's .lore/
 templates/         ← runnable skeletons, one per type
-engine/            ← the engine: what `lore new`, `init`, `sync`, `check`, `add`, `db` and `clean` do
+engine/            ← the engine: what `lore new`, `init`, `sync`, `check`, `add`, `company`, `decide`, `db` and `clean` do
 cli/               ← the `lore` command over the engine, which the AI runs in a terminal
-desktop/           ← Lore Desktop, in Electron, over the same engine; its own AGENTS.md says how it is built
 ```
 
 How a template is changed and how a change is proved is in
@@ -228,8 +226,8 @@ that way.
 - **Branches**: `main`, and short branches off it, `task/`, `fix/`, `chore/`, `docs/` or `refactor/`, each merged by
   pull request, which the owner merges. Nobody pushes to `main`: its ruleset takes a change only through a pull request
   whose CI passed. There is no `dev` or `staging`: Lore deploys nothing.
-- **A release** is the version in the root `package.json`, the one version of the CLI and the Desktop, merged to
-  `main` and tagged `v<version>` there. Every pull request runs the CI's full run, the template matrix and Windows
+- **A release** is the version in the root `package.json`, the CLI's version, merged to `main` and tagged
+  `v<version>` there. Every pull request runs the CI's full run, the template matrix and Windows
   included, so the release's own pull request is its proof. The tag publishes the CLI to npm through `publish.yml`, which
   npm trusts with no token.
 - **This repository starts at one commit,** made public on 2026-12-18. Its history before it, with pull requests #1

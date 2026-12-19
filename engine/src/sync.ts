@@ -255,7 +255,7 @@ export const fromTag: OldReference = async (version, args, cwd) => {
   if (repository === undefined) {
     throw new CliError(
       'reference_failed',
-      `Lore ${version} came before Lore was on npm, so its CLI comes from the tag v${version} of Lore's clone, and this Lore has none. Run \`lore sync\` from a clone of https://github.com/leonardfreitas/lore, or install Lore through its installer.`,
+      `Lore ${version} came before Lore was on npm, so its CLI comes from the tag v${version} of Lore's clone, and this Lore has none. Run it from a clone of https://github.com/leonardfreitas/lore at this version: \`pnpm install\` there, then \`node <clone>/cli/src/cli.ts sync\` in this project.`,
     )
   }
 
@@ -267,7 +267,7 @@ export const fromTag: OldReference = async (version, args, cwd) => {
     } catch {
       throw new CliError(
         'reference_failed',
-        `Lore ${version} could not be checked out from the tag v${version} of Lore's clone, ${repository}. Run \`git fetch --tags\` there; if the clone moved, build the Desktop again from where it is now.`,
+        `Lore ${version} could not be checked out from the tag v${version} of Lore's clone, ${repository}. Run \`git fetch --tags\` there.`,
       )
     }
 
@@ -615,7 +615,7 @@ export async function syncProject({
   notes: string
   childOutput?: ChildOutput
   oldReference?: OldReference
-  // Where the companies' clones live; the default is the installer's.
+  // Where the companies' clones live; the default is companiesHome()'s.
   home?: string
 }): Promise<Synced> {
   const root = findProjectRoot(cwd)

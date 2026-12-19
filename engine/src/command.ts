@@ -19,15 +19,15 @@ function shellLine(command: string, args: string[]): string {
 
 /**
  * Where a long child's output goes: to the terminal as it is, to stderr (under --json stdout belongs to the result
- * document), or, chunk by chunk, to whoever runs the engine, such as the Desktop's log.
+ * document), or, chunk by chunk, to a function of the caller's.
  */
 export type ChildOutput = 'inherit' | 'stderr' | ((chunk: string) => void)
 
 export type Finished = { status: number | null; signal: NodeJS.Signals | null; error?: Error }
 
 /**
- * Runs a long tool, such as `pnpm install`, without holding the event loop: the Desktop runs the engine in
- * Electron's main process, which would freeze until the child ends.
+ * Runs a long tool, such as `pnpm install`, without holding the event loop, so a caller's own work goes on until the
+ * child ends.
  */
 export function spawnCommand(
   command: string,
@@ -57,7 +57,7 @@ export function spawnCommand(
 
 /**
  * A short tool's first answer, read without holding the event loop: `docker info` against a stopped engine can take
- * until the timeout, and the Desktop asks it in Electron's main process.
+ * until the timeout.
  */
 export function readCommand(
   command: string,

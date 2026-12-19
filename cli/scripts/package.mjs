@@ -1,8 +1,8 @@
 // Builds the npm package of the `lore` command, @leonardfreitas/lore, in dist/package/, and packs it into
 // dist/lore.tgz. dist/ sits outside every package of the workspace, whose tools would read the templates as their own. Node runs TypeScript only outside node_modules, so the CLI and the engine are compiled to JavaScript,
 // in the layout of the repository, beside the files the engine reads: the templates, the knowledge base and the
-// release notes. Published by .github/workflows/publish.yml when a release is tagged; the installer installs the
-// tarball it builds, so a machine has one `lore`, npm's.
+// release notes. Published by .github/workflows/publish.yml when a release is tagged; the CI installs the tarball it
+// builds to prove it.
 //
 //   node cli/scripts/package.mjs     prints the tarball's path
 import { execFileSync, execSync } from 'node:child_process'
@@ -30,7 +30,7 @@ execFileSync(
   { cwd: root, stdio: ['ignore', 2, 2] },
 )
 
-// What Git tracks of the files the engine reads, as the Desktop embeds them: never a template's node_modules.
+// What Git tracks of the files the engine reads: never a template's node_modules.
 const files = execFileSync(
   'git',
   ['ls-files', '--', 'templates', '.lore-templates', 'docs/upgrading.md', 'LICENSE', 'README.md'],
@@ -83,7 +83,7 @@ const tarball = execSync(`npm pack --silent --pack-destination "${dist}"`, {
   .split('\n')
   .at(-1)
 
-// A fixed name, so the installer and the CI find it whatever the version.
+// A fixed name, so the CI finds it whatever the version.
 const packed = join(dist, 'lore.tgz')
 renameSync(join(dist, tarball), packed)
 console.log(packed)

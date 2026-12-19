@@ -265,7 +265,7 @@ export type InitFlags = ConventionFlags & {
   monorepo: boolean
 }
 
-// `lore init`'s arguments as the CLI and the Desktop both pass them: `lore new`'s answers, and what to do instead.
+// `lore init`'s arguments: `lore new`'s answers, and what to do instead.
 export function parseInitArgs(args: string[]): {
   flags: InitFlags
   detect: boolean
@@ -351,7 +351,7 @@ export async function resolveAdoption(
     )
   }
 
-  // `lore init` converts a Prumo project before it ever gets here; only the Desktop, which does not convert, does.
+  // `lore init` converts a Prumo project before it ever gets here; another caller of the engine is refused.
   if (isPrumoProject(root)) {
     throw new CliError(
       'prumo_project',

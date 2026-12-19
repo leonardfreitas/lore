@@ -5,7 +5,7 @@ import { loreRoot } from './root.ts'
 /** The CLI's package on npm, which cli/scripts/package.mjs builds and the release publishes. */
 export const PACKAGE = '@leonardfreitas/lore'
 
-/** Lore's version: one for the whole repository, the CLI and the Desktop, in its root package.json. */
+/** Lore's version: one for the whole repository and the CLI, in its root package.json. */
 export function cliVersion(): string {
   const pkg = JSON.parse(readFileSync(join(loreRoot(), 'package.json'), 'utf8'))
 

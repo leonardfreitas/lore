@@ -22,8 +22,8 @@ Docker Desktop, with its WSL2 backend and set to Linux containers, is only where
 tests run.
 
 Inside a WSL distribution, with the distribution's own terminal, Node, pnpm and Docker, Lore is on Linux, which is
-supported, though not tested on WSL specifically. Mixing the two is not supported: Windows tools, Lore Desktop
-included, working on a project inside the WSL filesystem (`\\wsl$` or `\\wsl.localhost`).
+supported, though not tested on WSL specifically. Mixing the two is not supported: Windows tools working on a
+project inside the WSL filesystem (`\\wsl$` or `\\wsl.localhost`).
 
 
 ## Installing
@@ -35,35 +35,11 @@ and needs Node 22.23.4 or later:
 npm install --global @leonardfreitas/lore
 ```
 
-`lore self-update` brings it to the latest release through npm.
+`lore self-update` brings it to the latest release through npm. npm must be able to write where it keeps global
+packages: a Node from a system package keeps them in a folder of root's, and `npm config set prefix ~/.local` moves them
+to one of your own.
 
-**Lore Desktop** comes from Lore's installer, which also installs the command, the same npm package, so a machine has
-one `lore`. The installer clones this repository over HTTPS, with no account needed, so the machine needs Git and Node
-22.23.4 or later. Lore Desktop is built on the machine, which needs the Xcode Command Line Tools on macOS, `build-essential` and `python3` on Linux, and
-the Visual Studio Build Tools with "Desktop development with C++" on Windows. The installer checks each one, and says
-how to get what is missing.
-
-Download `install.sh` (macOS and Linux) or `install.ps1` (Windows) from this repository's page, then run it:
-
-```sh
-sh install.sh
-```
-
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
-
-It clones Lore at its latest release into `~/.local/share/lore` (`%LOCALAPPDATA%\Lore\lore` on Windows), builds Lore
-Desktop into `/Applications` on macOS, the applications menu on Linux, and the Start menu on Windows, and installs the
-`lore` command through npm, packed from that same release. It removes the launcher an installer before 1.5.0 wrote in
-`~/.local/bin` (`%LOCALAPPDATA%\Lore\bin`). npm must be able to write where it keeps global packages: a Node from a
-system package keeps them in a folder of root's, and `npm config set prefix ~/.local` moves them to one of your own.
-
-**Updating:** Lore Desktop's page *This machine* says when a new release is out, and **Update Lore** builds it while
-the app keeps running, then restarts into it; `lore self-update` does the same from a terminal on a machine the
-installer set up. Both run the installer in the clone, which follows release tags only. A failed update leaves Lore as it was.
-
-**Working on Lore itself** is a clone of your own, on a branch, which the installer and the update leave alone:
+**Working on Lore itself** is a clone of your own, on a branch, which `lore self-update` leaves to git:
 
 ```sh
 git clone https://github.com/leonardfreitas/lore.git
@@ -71,8 +47,8 @@ cd lore
 pnpm install
 ```
 
-The repository holds the engine (`engine/`), the command over it (`cli/`), Lore Desktop (`desktop/`), the templates
-and the conventions they ship.
+The repository holds the engine (`engine/`), the command over it (`cli/`), the templates and the conventions they
+ship.
 
 ## Running it
 
@@ -146,7 +122,7 @@ prints it again, and `lore init --detect` only shows what was found.
 A Prumo 1.0.0 project is converted, not adopted. Prumo 1.0.0 generates what Lore 1.0.0 does but for the name, so
 `lore init` renames `.prumo/` to `.lore/` and changes the name in every text file Git tracks. It needs a clean work
 tree, or `--force`, and removes the reports in `.prumo/upgrades/`. An older Prumo project reaches 1.0.0 with
-`prumo upgrade` first. The Desktop does not convert.
+`prumo upgrade` first.
 
 ## Commands
 
@@ -164,7 +140,7 @@ tree, or `--force`, and removes the reports in `.prumo/upgrades/`. An older Prum
 | `lore db` | Inside a project with an API: creates the development database in Docker and writes its URL into `.env` |
 | `lore clean` | Removes what the project needed only once, today the database setup, once the database exists. Only the Lore version that generated the project cleans it |
 | `lore doctor` | Checks Node, pnpm, git and Docker on this machine, and that Docker runs Linux containers |
-| `lore self-update` | Brings Lore to the latest release: through the installer in Lore's clone, with Lore Desktop, on a machine the installer set up, and through npm otherwise; a working copy on a branch is updated with git instead |
+| `lore self-update` | Brings Lore to the latest release through npm; a Lore that runs from a clone of this repository is updated with git there |
 | `lore version` · `--version` · `-v` | Prints the CLI version |
 | `lore help [command]` · `--help` | Lists the commands, or describes one |
 
@@ -219,28 +195,18 @@ them.
 | [`docs/maintaining-templates.md`](docs/maintaining-templates.md) | How a template is changed, and how the change is proved |
 | [`docs/upgrading.md`](docs/upgrading.md) | What each release changed in the files it generates, and how an existing project carries it over |
 
-## Lore Desktop
-
-The desktop app lives in `desktop/`: it lists projects, reads their conventions, creates, adopts and syncs projects
-through the same engine. A new project follows the default company
-and may start from one of its presets, and `lore check` runs in the list and on each project's screen. Its Company
-screen reads the company's rules, decisions, projects and presets, and proposes a decision on a branch of the person's
-working copy. It runs none of their apps. `pnpm desktop`
-starts it from the clone, and `pnpm --filter desktop make` builds the app for the machine it runs on. Its version is Lore's.
-
 ## Releasing
 
-A release is a version in the root `package.json`, one for the CLI and the Desktop, merged to `main` and tagged
-`v<version>` there. The tag publishes the `lore` command to npm, through
-[`.github/workflows/publish.yml`](.github/workflows/publish.yml), and is the release the installer checks out.
+A release is a version in the root `package.json`, merged to `main` and tagged `v<version>` there. The tag publishes
+the `lore` command to npm, through [`.github/workflows/publish.yml`](.github/workflows/publish.yml).
 
 ## Syncing a project
 
 `lore sync`, from the project's root, brings it to the version of the CLI that runs it, and to its company's latest
 rules when it follows one ([`docs/company.md`](docs/company.md)). It generates two reference projects from the answers in `.lore/config.json`,
 one at the project's version and one at this, and compares them. The reference at the project's version comes from
-that version's CLI: from its tag in Lore's clone when the clone holds it, which a Desktop finds where it was built from,
-and otherwise from npm, which holds every version from 1.5.0 on. An earlier version needs the clone. Everything it changes is one commit
+that version's CLI: from its tag when Lore runs from a clone of this repository that holds it, and otherwise from npm,
+which holds every version from 1.5.0 on. An earlier version needs the clone. Everything it changes is one commit
 on a branch of its own, `lore/sync-<version>`, so the work tree must be clean and Git must know who you are.
 
 - `.lore/` is replaced by the new version's at once, and `config.json` says the new version.

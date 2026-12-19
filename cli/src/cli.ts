@@ -668,7 +668,7 @@ async function main(argv: string[]): Promise<void> {
     } else if (name === 'company') {
       result = await runCompany(args)
     } else if (name === 'self-update') {
-      // The installer writes its own output.
+      // npm writes its own output.
       noOptions(args)
       process.exitCode = await runSelfUpdate()
       return

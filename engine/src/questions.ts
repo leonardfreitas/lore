@@ -91,7 +91,7 @@ export function answerFlags(values: AnswerValues): Omit<Flags, 'name'> {
 }
 
 /**
- * `lore new`'s arguments as the CLI and the Desktop both pass them: the project's name, then its flags. What is left
+ * `lore new`'s arguments: the project's name, then its flags. What is left
  * over is the caller's to refuse.
  */
 export function parseNewArgs(args: string[]): {
