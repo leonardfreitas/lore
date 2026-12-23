@@ -671,6 +671,40 @@ after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version
 **Released as 1.6.0 (2026-12-18):** a company's own templates (step 5, items 1 to 4), `lore decide` and
 `lore company projects`, and Lore Desktop and the installers removed. The tag publishes it to npm.
 
+**Several APIs in a project, decided on 2026-12-23.** It reverses "a second api is not offered" in
+`engine/src/apps.ts`: a larger project splits its back end, so a workspace may hold one API or several.
+1. **Each API is independent.** Lore does not decide how one API reaches another, nor which client or worker talks to
+   which: that is the project's. The first API is the one Lore generates today, sign-in and every example included;
+   each one after it is a basic API, without sign-in.
+2. **The basic API is the `api` template with sign-in cut,** never a template of its own: sign-in becomes a feature of
+   the template, marked as the others are, and with it go what rests on it (email, social, staff, MCP, the tenants and
+   the internal routes). One source for the infrastructure, so a fix reaches both, and `.lore/`, the company's `api`
+   template and `verify.mjs` keep holding.
+3. **It holds the structure alone:** the layers, the shared domain error and transactions, health and readiness,
+   MikroORM with Postgres and its migrations, the config, the languages and the tests, and no table. MikroORM 7.2.0
+   refuses to start with no entity unless `discovery.warnWhenNoEntities` is false (its `Configuration.js`), so the
+   basic API sets it.
+4. **Each API keeps its own Postgres:** its own `docker-compose.yml`, its container named after the project and the
+   API, and a port of its own.
+5. **Nothing is wired to a basic API.** The clients keep talking to the first API, whose client `packages/api-contract`
+   stays; a basic API comes with no contract and no address in the clients. `.lore/` says how to wire one.
+6. **Workers stay with the first API,** which shares `WORKER_TOKEN` with them as today; a basic API comes with no
+   internal routes.
+
+   Following rules already in force, with no decision of their own: an API after the first is asked for as a second
+   web app is, `--app <name>=api` and `lore add api <name>`, and in a preset's `apps`; several APIs make a workspace;
+   and each API takes the next free port, `PORT` from 3000 and `POSTGRES_PORT` from 5432, as `lore add` gives a second
+   web app its own.
+
+   **Order, one pull request at a time:**
+   1. These decisions.
+   2. Sign-in as a feature of the `api` template, cut from every API after the first, proved by `verify.mjs` on a
+      basic API.
+   3. Several APIs in `lore new`, `lore add` and presets, with their ports and containers, `verify.mjs` proving every
+      API of a workspace, `lore sync`, and an entry of the CI's matrix.
+   4. The document of `.lore/` on wiring a basic API to another, to the clients and to the workers: a documentation
+      session of its own, its decisions asked one at a time.
+
 Deploying and sending real email, which were next, wait.
 
 ## Prumo's leftovers
