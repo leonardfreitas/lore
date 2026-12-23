@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import cookie from '@fastify/cookie'
+import cookie from '@fastify/cookie' // lore:sign-in
 import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
 import swagger from '@fastify/swagger'
@@ -16,12 +16,12 @@ import type { DependencyContainer } from 'tsyringe'
 // import { z } from 'zod'
 // lore:end-single-language
 import { ENV, type Env } from '@/infra/config/env'
-import { authController } from '@/infra/http/controllers/auth.controller'
+import { authController } from '@/infra/http/controllers/auth.controller' // lore:sign-in
 import { authEmailController } from '@/infra/http/controllers/auth-email.controller' // lore:email
 import { emailChangeController } from '@/infra/http/controllers/email-change.controller' // lore:mail
 import { emailCodeController } from '@/infra/http/controllers/email-code.controller' // lore:email-code
 import { healthController } from '@/infra/http/controllers/health.controller'
-import { internalController } from '@/infra/http/controllers/internal.controller'
+import { internalController } from '@/infra/http/controllers/internal.controller' // lore:sign-in
 import { mcpController } from '@/infra/http/controllers/mcp.controller' // lore:mcp
 import { oauthController } from '@/infra/http/controllers/oauth.controller' // lore:mcp
 import { passwordController } from '@/infra/http/controllers/password.controller' // lore:password
@@ -29,11 +29,11 @@ import { phoneChangeController } from '@/infra/http/controllers/phone-change.con
 import { phoneCodeController } from '@/infra/http/controllers/phone-code.controller' // lore:phone-code
 import { socialController } from '@/infra/http/controllers/social.controller' // lore:social
 import { staffController } from '@/infra/http/controllers/staff.controller' // lore:staff
-import { usersController } from '@/infra/http/controllers/users.controller'
+import { usersController } from '@/infra/http/controllers/users.controller' // lore:sign-in
 import { registerErrorHandler } from '@/infra/http/errors/error-handler'
-import { registerAuthHook } from '@/infra/http/hooks/auth.hook'
+import { registerAuthHook } from '@/infra/http/hooks/auth.hook' // lore:sign-in
 import { registerLocale } from '@/infra/http/hooks/locale.hook' // lore:multi-language
-import { registerOriginCheck } from '@/infra/http/hooks/origin.hook'
+import { registerOriginCheck } from '@/infra/http/hooks/origin.hook' // lore:sign-in
 import { registerRequestContext } from '@/infra/http/hooks/request-context.hook'
 
 const DOCS = '/api/docs'
@@ -110,15 +110,16 @@ export async function buildApp(container: DependencyContainer): Promise<FastifyI
     exposedHeaders: ['X-Request-Id'],
   })
 
-  await app.register(cookie)
+  await app.register(cookie) // lore:sign-in
   // Off by default: a route opts in through its config, so only the routes that take a secret are limited.
   await app.register(rateLimit, { global: false })
-  registerOriginCheck(app, env.WEB_ORIGIN)
+  registerOriginCheck(app, env.WEB_ORIGIN) // lore:sign-in
 
   if (env.NODE_ENV !== 'production') {
     await registerDocs(app)
   }
 
+  // lore:sign-in
   registerAuthHook(app)
 
   await app.register(authController, { prefix: '/api/auth' })
@@ -127,7 +128,9 @@ export async function buildApp(container: DependencyContainer): Promise<FastifyI
   await app.register(emailCodeController, { prefix: '/api/auth' }) // lore:email-code
   await app.register(phoneCodeController, { prefix: '/api/auth' }) // lore:phone-code
   await app.register(socialController, { prefix: '/api/auth/social' }) // lore:social
+  // lore:end-sign-in
   await app.register(healthController, { prefix: '/api/health' })
+  // lore:sign-in
   await app.register(internalController, { prefix: '/api/internal' })
   await app.register(usersController, { prefix: '/api/v1/users' })
   await app.register(staffController, { prefix: '/api/v1/users' }) // lore:staff
@@ -137,6 +140,7 @@ export async function buildApp(container: DependencyContainer): Promise<FastifyI
   await app.register(oauthController)
   await app.register(mcpController, { prefix: '/api/mcp' })
   // lore:end-mcp
+  // lore:end-sign-in
 
   return app
 }

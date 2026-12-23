@@ -23,11 +23,11 @@ export function testEnv(): Env {
     NODE_ENV: 'test',
     PORT: 3000,
     DATABASE_URL: databaseUrl,
-    JWT_SECRET: 'test-secret-that-is-at-least-32-characters',
-    API_URL: 'http://localhost:3000',
+    JWT_SECRET: 'test-secret-that-is-at-least-32-characters', // lore:sign-in
+    API_URL: 'http://localhost:3000', // lore:sign-in
     WEB_ORIGIN: ['http://localhost:5173'],
     TRUST_PROXY: false,
-    SESSION_LIFETIME_DAYS: 30,
+    SESSION_LIFETIME_DAYS: 30, // lore:sign-in
     SMS_COUNTRIES: ['US', 'BR'], // lore:phone-code
     REVIEW_SIGN_IN: new Map([['review@example.com', '424242']]), // lore:code-sign-in
     LOG_LEVEL: 'error',

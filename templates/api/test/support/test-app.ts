@@ -2,7 +2,7 @@ import { FakeMailer } from '@test/support/fakes/fake-mailer' // lore:mail
 import { FakeTextMessages } from '@test/support/fakes/fake-text-messages' // lore:sms
 import { testEnv, testOrm } from '@test/support/setup'
 import { RequestContext } from '@mikro-orm/postgresql' // lore:staff
-import type { LightMyRequestResponse } from 'fastify'
+import type { LightMyRequestResponse } from 'fastify' // lore:sign-in
 import type { DependencyContainer } from 'tsyringe'
 import type { Role } from '@/domain/auth/entities/user.entity' // lore:staff
 import { MAILER } from '@/domain/auth/ports/mailer.port' // lore:mail
@@ -12,9 +12,10 @@ import type { Env } from '@/infra/config/env'
 import { createContainer } from '@/infra/di'
 import { buildApp } from '@/infra/http/app'
 
-export const ORIGIN = 'http://localhost:5173'
+export const ORIGIN = 'http://localhost:5173' // lore:sign-in
 export const PASSWORD = 'correct-horse-battery' // lore:password
 
+// lore:sign-in
 type SignInOptions = {
   bearer?: boolean
   email?: string
@@ -27,9 +28,12 @@ type SignedIn = { response: LightMyRequestResponse; address: string }
 async function noWayIn(): Promise<SignedIn> {
   throw new Error('This project has no way to sign in')
 }
+// lore:end-sign-in
 
-// The application as a test meets it: the real container over the test database, with a mailer whose inbox the
-// test can read.
+// The application as a test meets it: the real container over the test database.
+// lore:mail
+// Its mailer is one whose inbox the test can read.
+// lore:end-mail
 export async function testApp({
   env = testEnv(),
   configure,
@@ -51,6 +55,7 @@ export async function testApp({
   configure?.(container)
 
   const app = await buildApp(container)
+  // lore:sign-in
   const headersFor = (bearer: boolean) =>
     bearer ? { 'x-auth-transport': 'bearer' } : { origin: ORIGIN }
 
@@ -163,16 +168,19 @@ export async function testApp({
     signInByPhone, // lore:phone-code
     signInWithPassword, // lore:password
   ]
+  // lore:end-sign-in
 
   return {
     app,
-    signIn,
+    signIn, // lore:sign-in
     signInWithPassword, // lore:password
     mailer, // lore:mail
     texts, // lore:sms
   }
 }
 
+// lore:sign-in
 export function cookieHeader(response: { cookies: { name: string; value: string }[] }): string {
   return response.cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ')
 }
+// lore:end-sign-in

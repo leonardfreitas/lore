@@ -5,8 +5,8 @@ const RAW = {
   NODE_ENV: 'test',
   PORT: '3000',
   DATABASE_URL: 'postgres://app:app@localhost:5432/app',
-  JWT_SECRET: 'test-secret-that-is-at-least-32-characters',
-  API_URL: 'http://localhost:3000',
+  JWT_SECRET: 'test-secret-that-is-at-least-32-characters', // lore:sign-in
+  API_URL: 'http://localhost:3000', // lore:sign-in
   LOG_LEVEL: 'error',
   SMS_COUNTRIES: 'US', // lore:phone-code
 }
@@ -26,6 +26,7 @@ describe('WEB_ORIGIN', () => {
   })
 })
 
+// lore:sign-in
 describe('SESSION_LIFETIME_DAYS', () => {
   const env = { ...RAW, WEB_ORIGIN: 'http://localhost:5173' }
 
@@ -38,6 +39,7 @@ describe('SESSION_LIFETIME_DAYS', () => {
     )
   })
 })
+// lore:end-sign-in
 
 describe('TRUST_PROXY', () => {
   it('trusts nobody by default, so a client cannot choose the address the rate limits read', () => {
@@ -108,31 +110,41 @@ describe('production', () => {
   const production = {
     ...RAW,
     NODE_ENV: 'production',
-    JWT_SECRET: 'a-production-secret-of-at-least-32-characters',
-    API_URL: 'https://api.example.com',
+    JWT_SECRET: 'a-production-secret-of-at-least-32-characters', // lore:sign-in
+    API_URL: 'https://api.example.com', // lore:sign-in
     WEB_ORIGIN: 'https://example.com',
   }
 
   it('starts on real values and https, and on loopback without https', () => {
     expect(validate(production).NODE_ENV).toBe('production')
     expect(
-      validate({ ...production, API_URL: 'http://localhost:3000', WEB_ORIGIN: 'http://127.0.0.1:5173' })
-        .API_URL,
-    ).toBe('http://localhost:3000')
+      validate({
+        ...production,
+        API_URL: 'http://localhost:3000', // lore:sign-in
+        WEB_ORIGIN: 'http://127.0.0.1:5173',
+      }).WEB_ORIGIN,
+    ).toEqual(['http://127.0.0.1:5173'])
   })
 
-  it("refuses .env.example's sample values and a public address without https, naming each and printing none", () => {
+  // lore:sign-in
+  it("refuses .env.example's sample values, naming each and printing none", () => {
+    expect(() =>
+      validate({ ...production, JWT_SECRET: 'replace-this-with-at-least-32-characters' }),
+    ).toThrow('Invalid environment for production: JWT_SECRET (a sample value)')
+  })
+
+  // lore:end-sign-in
+  it('refuses a public address without https, naming each', () => {
     const refusal = () =>
       validate({
         ...production,
-        JWT_SECRET: 'replace-this-with-at-least-32-characters',
-        API_URL: 'http://api.example.com',
+        API_URL: 'http://api.example.com', // lore:sign-in
         WEB_ORIGIN: 'https://example.com, http://admin.example.com',
       })
 
-    expect(refusal).toThrow(
-      'Invalid environment for production: JWT_SECRET (a sample value), API_URL (not https), WEB_ORIGIN (not https)',
-    )
+    expect(refusal).toThrow('Invalid environment for production:')
+    expect(refusal).toThrow('API_URL (not https), WEB_ORIGIN (not https)') // lore:sign-in
+    expect(refusal).toThrow('WEB_ORIGIN (not https)')
   })
 
   it('lets development and tests run on all of it', () => {
@@ -140,8 +152,8 @@ describe('production', () => {
       validate({
         ...RAW,
         NODE_ENV: 'development',
-        JWT_SECRET: 'replace-this-with-at-least-32-characters',
-        WEB_ORIGIN: 'http://localhost:5173',
+        JWT_SECRET: 'replace-this-with-at-least-32-characters', // lore:sign-in
+        WEB_ORIGIN: 'http://example.com',
       }).NODE_ENV,
     ).toBe('development')
   })

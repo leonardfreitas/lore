@@ -14,7 +14,10 @@ export const ZOD_MESSAGES: Record<Locale, z.core.$ZodErrorMap> = {
 const requestLocale = new AsyncLocalStorage<Locale>()
 
 // The language the request asks for: what the client's screen speaks, sent as Accept-Language, reaching one of the
-// project's languages, else the base. Errors are written in it, and so is a code sent where no account says otherwise.
+// project's languages, else the base. Errors are written in it.
+// lore:codes
+// So is a code sent where no account says otherwise.
+// lore:end-codes
 export function registerLocale(app: FastifyInstance): void {
   app.decorateRequest('locale', BASE_LOCALE)
 

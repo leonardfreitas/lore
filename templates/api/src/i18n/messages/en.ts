@@ -5,11 +5,13 @@ export const en = {
     validationFailed: 'Validation failed',
     unrecognizedKey: 'Unrecognized key',
     invalidValue: 'Invalid value',
+    // lore:sign-in
     profileNotFound: 'Profile not found',
     emailTaken: 'An account with this email already exists',
     invalidSession: 'Session expired or revoked',
     supersededToken: 'Refresh token was just rotated; retry with the current one',
     reauthenticationRequired: 'Sign in again to do this',
+    // lore:end-sign-in
     // lore:password
     invalidCredentials: 'Invalid email or password',
     invalidCurrentPassword: 'That is not your current password',
