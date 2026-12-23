@@ -8,10 +8,15 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   PORT: z.coerce.number().int().min(1).max(65535),
   DATABASE_URL: z.string().min(1),
+  // lore:sign-in
   JWT_SECRET: z.string().min(32),
   // Where this API is reached from outside: the issuer of its tokens, and what decides whether cookies are Secure.
   API_URL: z.url(),
-  // Every web app this API answers, comma-separated. The first is the one MCP consent opens on.
+  // lore:end-sign-in
+  // Every web app this API answers, comma-separated.
+  // lore:mcp
+  // The first is the one MCP consent opens on.
+  // lore:end-mcp
   WEB_ORIGIN: z
     .string()
     .transform((value) => value.split(',').map((origin) => origin.trim()))
@@ -38,10 +43,12 @@ const envSchema = z.object({
     .transform((value) => value.split(',').map((code) => code.trim().toUpperCase()))
     .pipe(z.array(z.string().regex(/^[A-Z]{2}$/)).min(1)),
   // lore:end-phone-code
+  // lore:sign-in
   // What a worker sends to call the internal routes. Unset, every internal route answers 404.
   WORKER_TOKEN: z.string().min(32).optional(),
   // How long a session lives past its last refresh, in days. A product decision: a bank wants hours, a social app months.
   SESSION_LIFETIME_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  // lore:end-sign-in
   // lore:code-sign-in
   // For store review only: `destination:code` pairs, comma-separated, each address signing in with its fixed code
   // after asking for one, within the usual attempts. Unset, nobody can.
@@ -109,7 +116,7 @@ function developmentOnly(env: Env): string[] {
     .filter(([, value]) => typeof value === 'string' && value.startsWith('replace-'))
     .map(([name]) => `${name} (a sample value)`)
   const plain = [
-    ...(exposed(env.API_URL) ? ['API_URL (not https)'] : []),
+    ...(exposed(env.API_URL) ? ['API_URL (not https)'] : []), // lore:sign-in
     ...(env.WEB_ORIGIN.some(exposed) ? ['WEB_ORIGIN (not https)'] : []),
   ]
 

@@ -5,12 +5,14 @@ export const es419 = {
     validationFailed: 'Error de validación',
     unrecognizedKey: 'Campo no reconocido',
     invalidValue: 'Valor no válido',
+    // lore:sign-in
     profileNotFound: 'No se encontró el perfil',
     emailTaken: 'Ya existe una cuenta con este correo electrónico',
     invalidSession: 'La sesión venció o se cerró',
     supersededToken:
       'El token de actualización se acaba de renovar; vuelve a intentarlo con el actual',
     reauthenticationRequired: 'Vuelve a iniciar sesión para hacer esto',
+    // lore:end-sign-in
     // lore:password
     invalidCredentials: 'Correo electrónico o contraseña no válidos',
     invalidCurrentPassword: 'Esa no es tu contraseña actual',

@@ -13,8 +13,12 @@ pnpm install
 pnpm dev
 ```
 
-`.env` comes with the generated project, copied from `.env.example` with a random `JWT_SECRET`. It is not
-committed, so on a fresh clone run `cp .env.example .env` and replace the secret with 32 or more random characters.
+`.env` comes with the generated project, copied from `.env.example`. It is not committed, so on a fresh clone run
+`cp .env.example .env`.
+<!-- lore:sign-in -->
+The generated copy holds a random `JWT_SECRET`; on a fresh clone, replace the example's with 32 or more random
+characters.
+<!-- lore:end-sign-in -->
 
 `DATABASE_URL` starts as `MISSING`. While it is, `pnpm dev` offers to create the database first: it asks for a name,
 starts Postgres from `docker-compose.yml` on port 5432 or the next free one (kept in `POSTGRES_PORT`), writes the URL
@@ -31,6 +35,7 @@ new port to `.env`, along with every URL that pointed at the old one. Without a 
 
 Ctrl+C stops everything `pnpm dev` started, not only what the terminal signals: the script remembers the processes
 it spawned, stops them, and frees the port. Anything it did not start is named and left alone.
+<!-- lore:sign-in -->
 
 Authentication is the API's own: `/api/auth/refresh`, `sign-out` and `session`, and the routes of each way in. The
 web receives httpOnly cookies; a native client sends `X-Auth-Transport: bearer` and receives the tokens in the body.
@@ -90,6 +95,7 @@ The MCP server answers at `/api/mcp`. This API is also the OAuth authorization s
 client finds it through `/.well-known/oauth-protected-resource`, and the user signs in and consents on the first web
 app in `WEB_ORIGIN`.
 <!-- lore:end-mcp -->
+<!-- lore:end-sign-in -->
 
 ## Everyday commands
 

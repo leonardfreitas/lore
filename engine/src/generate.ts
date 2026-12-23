@@ -60,10 +60,8 @@ export async function writeLocalEnv(app: string, type: AppType): Promise<void> {
 
   let env = await readFile(example, 'utf8')
 
+  // A basic API signs nobody in, and has no secret to draw.
   if (type === 'api') {
-    if (!SECRET_LINE.test(env)) {
-      throw new Error(`${example} no longer carries a JWT_SECRET line`)
-    }
     env = env.replace(SECRET_LINE, `JWT_SECRET=${randomBytes(32).toString('base64url')}`)
   }
 

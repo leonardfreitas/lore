@@ -5,11 +5,13 @@ export const ptBR = {
     validationFailed: 'Falha na validação',
     unrecognizedKey: 'Campo não reconhecido',
     invalidValue: 'Valor inválido',
+    // lore:sign-in
     profileNotFound: 'Perfil não encontrado',
     emailTaken: 'Já existe uma conta com este e-mail',
     invalidSession: 'A sessão expirou ou foi encerrada',
     supersededToken: 'O token de atualização acabou de ser trocado; tente de novo com o atual',
     reauthenticationRequired: 'Entre de novo para fazer isso',
+    // lore:end-sign-in
     // lore:password
     invalidCredentials: 'E-mail ou senha inválidos',
     invalidCurrentPassword: 'Essa não é a sua senha atual',

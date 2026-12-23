@@ -2,9 +2,18 @@ import { existsSync } from 'node:fs'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { cutFeature, FEATURES } from '../../engine/src/features.ts'
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
+import { copyTemplate } from '../../engine/src/compose.ts'
+import {
+  applyFeatures,
+  cutFeature,
+  enabledFor,
+  FEATURE_NAMES,
+  FEATURES,
+  withoutSignIn,
+} from '../../engine/src/features.ts'
 import { generate } from '../../engine/src/generate.ts'
+import { applyLanguages } from '../../engine/src/languages.ts'
 
 /** The migrations a generated API holds, without the package.json that declares them ES modules. */
 async function migrations(target: string): Promise<string[]> {
@@ -181,6 +190,58 @@ describe('generate with and without MCP', () => {
     expect(existsSync(join(target, '.lore/features/mcp/api/server.md'))).toBe(true)
     expect(await readmes(target)).toContain('`/api/mcp`')
     expect(await readmes(target)).not.toContain('lore:')
+  })
+})
+
+describe('a basic API', () => {
+  const everyFeature = enabledFor({
+    mcp: true,
+    signIn: ['password', 'email-code', 'phone-code'],
+    email: true,
+    social: ['google', 'apple'],
+    multiLanguage: true,
+    multiTenant: true,
+    accounts: 'staff',
+  })
+
+  it('goes without sign-in and all that rests on it, keeping the languages and the tenancy', () => {
+    const basic = withoutSignIn(everyFeature)
+
+    expect(FEATURE_NAMES.filter((feature) => basic[feature])).toEqual([
+      'multi-language',
+      'multi-tenant',
+    ])
+  })
+
+  it('holds the structure alone: no account, no table, no secret, no marker', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'lore-basic-'))
+    const api = join(root, 'billing')
+
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
+    await copyTemplate(templates, 'api', api)
+    await applyFeatures(api, 'api', withoutSignIn(everyFeature))
+    await applyLanguages(api, ['en', 'pt-BR'], true)
+
+    const entries = await readdir(api, { withFileTypes: true, recursive: true })
+    const texts = await Promise.all(
+      entries
+        .filter((entry) => entry.isFile() && /\.(tsx?|json|md|example)$/.test(entry.name))
+        .map((entry) => readFile(join(entry.parentPath, entry.name), 'utf8')),
+    )
+    const text = texts.join('\n')
+    const pkg = JSON.parse(await readFile(join(api, 'package.json'), 'utf8'))
+
+    expect(await readdir(join(api, 'src/domain'))).toEqual(['shared'])
+    expect(await readdir(join(api, 'migrations'))).toEqual(['package.json'])
+    expect(existsSync(join(api, 'src/infra/database/mikroorm/entities'))).toBe(false)
+    expect(existsSync(join(api, 'src/infra/http/hooks/locale.hook.ts'))).toBe(true)
+    expect(Object.keys(pkg.dependencies)).not.toContain('@fastify/cookie')
+    expect(Object.keys(pkg.dependencies)).not.toContain('jose')
+    expect(Object.keys(pkg.scripts)).not.toContain('user:create-admin')
+    expect(text).not.toContain('lore:')
+    expect(text).not.toMatch(
+      /@\/domain\/(auth|users)|\b[A-Z]\w*Schema\b|JWT_SECRET|WORKER_TOKEN|\/api\/auth/,
+    )
   })
 })
 

@@ -16,11 +16,13 @@ declare module 'fastify' {
   }
 
   interface FastifyRequest {
+    // lore:sign-in
     user?: {
       id: string
       permissions: Permission[] // lore:staff
     }
     sessionId?: string
+    // lore:end-sign-in
     // lore:multi-language
     // The language the request asks for, among the project's: see hooks/locale.hook.ts.
     locale: Locale

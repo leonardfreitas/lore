@@ -8,6 +8,7 @@ import { setJsonc } from './jsonc.ts'
 // template without it: these files deleted, these dependencies and scripts removed, and every line or block marked
 // `// lore:<feature>` cut, READMEs included. A feature a template does not list has nothing to cut there.
 export const FEATURE_NAMES = [
+  'sign-in',
   'mcp',
   'password',
   'email-code',
@@ -61,6 +62,8 @@ export function enabledFor(answers: {
   const phoneCode = answers.signIn.includes('phone-code')
 
   return {
+    // Every project's first API signs people in; only a basic API, after it, goes without (withoutSignIn).
+    'sign-in': true,
     mcp: answers.mcp,
     password: answers.signIn.includes('password'),
     'email-code': emailCode,
@@ -87,6 +90,16 @@ export function enabledFor(answers: {
   }
 }
 
+// What rests on signing in: every feature but the languages and the tenancy, which stay the project's.
+const RESTS_ON_SIGN_IN = FEATURE_NAMES.filter(
+  (feature) => !['multi-language', 'single-language', 'multi-tenant'].includes(feature),
+)
+
+// A basic API, an API after a project's first: the template with sign-in cut, and everything that rests on it.
+export function withoutSignIn(enabled: Enabled): Enabled {
+  return { ...enabled, ...Object.fromEntries(RESTS_ON_SIGN_IN.map((feature) => [feature, false])) }
+}
+
 type Spec = {
   files: Partial<Record<Template, string[]>>
   dependencies: Partial<Record<Template, string[]>>
@@ -95,6 +108,51 @@ type Spec = {
 }
 
 export const FEATURES: Record<Feature, Spec> = {
+  // Signing in, and what every way in shares: the accounts and their profiles, the sessions and the tokens that carry
+  // them, the routes that need a person, the internal routes a worker calls, and their tables. The features below
+  // rest on it and go with it, so only what none of them lists is listed here.
+  'sign-in': {
+    files: {
+      api: [
+        'src/domain/auth',
+        'src/domain/users',
+        'src/infra/auth',
+        'src/infra/di/auth.di.ts',
+        'src/infra/di/users.di.ts',
+        'src/infra/database/mikroorm/entities/profile.schema.ts',
+        'src/infra/database/mikroorm/entities/session.schema.ts',
+        'src/infra/database/mikroorm/entities/user.schema.ts',
+        'src/infra/database/mikroorm/repositories/mikroorm-profile.repository.ts',
+        'src/infra/database/mikroorm/repositories/mikroorm-session.repository.ts',
+        'src/infra/database/mikroorm/repositories/mikroorm-user.repository.ts',
+        'src/infra/http/controllers/auth.controller.ts',
+        'src/infra/http/controllers/internal.controller.ts',
+        'src/infra/http/controllers/users.controller.ts',
+        'src/infra/http/hooks/auth.hook.ts',
+        'src/infra/http/hooks/origin.hook.ts',
+        'src/infra/http/session-delivery.ts',
+        'migrations/Migration20261005111545_create_user_profile_session.ts',
+        'test/domain/auth',
+        'test/domain/users',
+        'test/infra/auth',
+        'test/infra/database/mikroorm/repositories/mikroorm-profile.repository.spec.ts',
+        'test/infra/database/mikroorm/repositories/mikroorm-session.repository.spec.ts',
+        'test/infra/database/mikroorm/repositories/mikroorm-user.repository.spec.ts',
+        'test/infra/database/mikroorm/transactions/mikroorm-transaction-manager.spec.ts',
+        'test/infra/http/controllers/auth.controller.spec.ts',
+        'test/infra/http/controllers/internal.controller.spec.ts',
+        'test/infra/http/controllers/users.controller.spec.ts',
+        'test/support/factories',
+        'test/support/fakes/auth-fakes.ts',
+        'test/support/fakes/fake-access-tokens.ts',
+        'test/support/fakes/fake-opaque-tokens.ts',
+        'test/support/fakes/in-memory-profile.repository.ts',
+        'test/support/fakes/in-memory-session.repository.ts',
+        'test/support/fakes/in-memory-user.repository.ts',
+      ],
+    },
+    dependencies: { api: ['@fastify/cookie', 'jose'] },
+  },
   // The API's MCP is its server and the OAuth authorization server that issues its tokens, with the table that
   // holds an authorization in a migration of its own, so a project without MCP never creates it.
   mcp: {

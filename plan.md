@@ -697,9 +697,16 @@ after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version
    web app its own.
 
    **Order, one pull request at a time:**
-   1. These decisions.
-   2. Sign-in as a feature of the `api` template, cut from every API after the first, proved by `verify.mjs` on a
-      basic API.
+   1. **Done:** these decisions.
+   2. **Done:** sign-in as a feature of the `api` template, `sign-in` in `engine/src/features.ts`, and
+      `withoutSignIn`, which turns it off with everything that rests on it and keeps the languages and the tenancy.
+      What it lists, and every line marked `lore:sign-in`, goes: the accounts, the profiles, the sessions, the routes
+      that need a person, the internal routes, `@fastify/cookie` and `jose`, the secrets in `.env.example`, and every
+      migration. CORS, the rate limits and the documentation stay, as infrastructure. The test of the languages'
+      hook now uses routes of its own, so it holds in both. Proved by `verify.mjs` on a basic API alone, of one
+      language and of two, and on two full ones; nothing generates a basic API yet, so CI proves it from item 3,
+      which also brings `lore company verify` a basic API, since a company's `api` template must mark what rests on
+      sign-in too.
    3. Several APIs in `lore new`, `lore add` and presets, with their ports and containers, `verify.mjs` proving every
       API of a workspace, `lore sync`, and an entry of the CI's matrix.
    4. The document of `.lore/` on wiring a basic API to another, to the clients and to the workers: a documentation
