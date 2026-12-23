@@ -132,8 +132,13 @@ export async function copyApp(templates: Templates, target: string, app: App): P
   for (const rootOnly of ['.githooks', '.gitattributes', '.github']) {
     await rm(join(destination, rootOnly), { recursive: true, force: true })
   }
+  // A README of the company's, laid over Lore's, may say nothing of branches; Lore's own always does.
+  const companyReadme =
+    typeof templates !== 'string' &&
+    existsSync(join(templates.company, templateOf(app), 'README.md'))
+
   await rewriteText(join(destination, 'README.md'), (text) => {
-    if (!BRANCHES_SECTION.test(text)) {
+    if (!BRANCHES_SECTION.test(text) && !companyReadme) {
       throw new Error(`${join(destination, 'README.md')} no longer carries a Branches section`)
     }
     return text.replace(BRANCHES_SECTION, '')

@@ -124,6 +124,8 @@ describe("a company's templates", () => {
 
     await write(join(company, 'workspace/.github/workflows/deploy.yml'), 'name: Deploy\n')
     await write(join(company, 'api/Dockerfile'), 'FROM node:24\n')
+    // A README of the company's that says nothing of branches, which the workspace's root says instead.
+    await write(join(company, 'api/README.md'), '# Acme API\n')
     await write(join(company, 'web-vite/src/acme.ts'), STAFF_MARKED)
     await write(join(company, 'web-next/src/acme.ts'), 'export {}\n')
 
@@ -149,6 +151,7 @@ describe("a company's templates", () => {
       'name: Deploy\n',
     )
     expect(existsSync(join(target, 'apps/api/Dockerfile'))).toBe(true)
+    expect(await readFile(join(target, 'apps/api/README.md'), 'utf8')).toBe('# Acme API\n')
     // With staff accounts, the marked block stays and only its markers go.
     for (const web of ['web', 'site']) {
       expect(await readFile(join(target, `apps/${web}/src/acme.ts`), 'utf8')).toBe(
