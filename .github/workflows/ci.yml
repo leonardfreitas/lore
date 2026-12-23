@@ -117,7 +117,7 @@ jobs:
             types: api,web
             architecture: monorepo
             languages: --multi-language --languages en,pt-BR
-            flags: --app billing=api --app jobs=worker:lambda --no-mcp --sign-in password --no-email
+            flags: --app billing=api --app jobs=worker:lambda --no-mcp --sign-in password --no-email --no-social
             add: api reports
     steps:
       - uses: actions/checkout@v5
