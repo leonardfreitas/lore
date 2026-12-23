@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { appDirectory, appsOf, appsOfType, templateOf } from './apps.ts'
+import { type App, appDirectory, appsOf, appsOfType, templateOf } from './apps.ts'
 import { type ChildOutput, spawnCommand } from './command.ts'
 import { type AppType, composeWorkspace, copyTemplate, type Templates } from './compose.ts'
 import { type Answers, type Knowledge, writeContext } from './context.ts'
@@ -110,6 +110,13 @@ export async function shareWorkerToken(api: string, workers: string[]): Promise<
         : `${text.trimEnd()}\nWORKER_TOKEN=${token}\n`,
     )
   }
+}
+
+// The first API's database is the project's, and each one after it is named after the API as well.
+export function composeName(project: string, apps: App[], api: App): string {
+  const [first] = appsOfType(apps, 'api')
+
+  return first === undefined || first.name === api.name ? project : `${project}-${api.name}`
 }
 
 // Compose names the container and volume after the project; without this, every workspace's apps/api is `api`
@@ -268,7 +275,7 @@ async function write({
     }
 
     for (const api of appsOfType(apps, 'api')) {
-      await nameCompose(at(api), answers.name)
+      await nameCompose(at(api), composeName(answers.name, apps, api))
       await settleMobileScheme(
         at(api),
         answers.types.includes('mobile') ? schemeFor(answers.name) : null,

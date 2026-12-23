@@ -36,7 +36,9 @@ const envValue = (app, key) =>
   new RegExp(`^${key}=(.*)$`, 'm').exec(
     readFileSync(join(appDir(app), '.env.example'), 'utf8'),
   )?.[1]
-const [apiApp] = appsOfType('api')
+// The first API signs people in, and the clients, the contract and the workers talk to it. Each one after it is a
+// basic API, proved on its own port with its own database.
+const [apiApp, ...basicApis] = appsOfType('api')
 
 // On Windows pnpm is a .cmd shim, which Node starts only through a shell, and a shell given an argument list is
 // deprecated (DEP0190): there the command goes as one line, each part quoted when it needs it.
@@ -156,15 +158,13 @@ async function withServer(command, args, cwd, url, env, body) {
   }
 }
 
+// Always on the one port: a second API's .env publishes its database on the next, which Compose would read.
 function compose(api, ...args) {
-  const files = ['-f', 'docker-compose.yml']
-  if (dbPort !== '5432') {
-    writeFileSync(
-      join(api, 'compose.port.yml'),
-      `services:\n  postgres:\n    ports: !override\n      - '${dbPort}:5432'\n`,
-    )
-    files.push('-f', 'compose.port.yml')
-  }
+  writeFileSync(
+    join(api, 'compose.port.yml'),
+    `services:\n  postgres:\n    ports: !override\n      - '${dbPort}:5432'\n`,
+  )
+  const files = ['-f', 'docker-compose.yml', '-f', 'compose.port.yml']
   return run('docker', ['compose', '-p', `lore-verify`, ...files, ...args], api)
 }
 
@@ -178,30 +178,34 @@ function apiEnv(api) {
   writeFileSync(join(api, '.env'), env)
 }
 
-async function verifyApi() {
-  const api = appDir(apiApp)
+// The first API on appPort, with everything that talks to it; a basic API on its own port, with its readiness alone.
+async function verifyApi(app = apiApp) {
+  const api = appDir(app)
+  const first = app === apiApp
+  const port = first ? appPort : Number(envValue(app, 'PORT'))
 
   if (!containers.ok) {
-    step('api: build', () => run('pnpm', ['build'], api))
-    skip('the api tests, its migrations and its start')
+    step(`${app.name}: build`, () => run('pnpm', ['build'], api))
+    skip(`the ${app.name} tests, its migrations and its start`)
     return
   }
 
-  step('api: compose up', () => compose(api, 'up', '-d', '--wait'))
+  step(`${app.name}: compose up`, () => compose(api, 'up', '-d', '--wait'))
   try {
     apiEnv(api)
-    step('api: migrate', () => run('pnpm', ['db:migrate'], api))
-    step('api: build', () => run('pnpm', ['build'], api))
-    await step('api: start and answer readiness', async () =>
+    step(`${app.name}: migrate`, () => run('pnpm', ['db:migrate'], api))
+    step(`${app.name}: build`, () => run('pnpm', ['build'], api))
+    await step(`${app.name}: start and answer readiness`, async () =>
       withServer(
         'node',
         ['dist/infra/http/server.js'],
         api,
-        `http://localhost:${appPort}/api/health/live`,
+        `http://localhost:${port}/api/health/live`,
         {},
         async () => {
-          const ready = await (await fetch(`http://localhost:${appPort}/api/health/ready`)).json()
+          const ready = await (await fetch(`http://localhost:${port}/api/health/ready`)).json()
           if (ready.status !== 'ok') throw new Error(`readiness is ${JSON.stringify(ready)}`)
+          if (!first) return
           if (config.mcp === true) await verifyMcpDiscovery()
           if (workspace) {
             for (const web of websOn('vite')) await verifyContract(web)
@@ -212,7 +216,8 @@ async function verifyApi() {
       ),
     )
   } finally {
-    step('api: compose down', () => compose(api, 'down', '-v'))
+    step(`${app.name}: compose down`, () => compose(api, 'down', '-v'))
+    rmSync(join(api, 'compose.port.yml'), { force: true })
   }
 }
 
@@ -554,8 +559,12 @@ step('typecheck', () => run('pnpm', ['typecheck'], project))
 if (containers.ok) {
   step('test', () => run('pnpm', ['test'], project))
 } else if (workspace && apps.length > 1) {
-  step('test, except the api', () =>
-    run('pnpm', ['-r', '--filter', `!${apiApp?.name ?? 'api'}`, 'test'], project),
+  step('test, except the APIs', () =>
+    run(
+      'pnpm',
+      ['-r', ...appsOfType('api').flatMap((api) => ['--filter', `!${api.name}`]), 'test'],
+      project,
+    ),
   )
 }
 
@@ -565,6 +574,7 @@ for (const app of websOn('astro')) await verifyAstro(app)
 for (const app of appsOfType('mobile')) verifyMobile(app)
 for (const app of appsOfType('worker')) verifyWorker(app)
 if (apiApp !== undefined) await verifyApi()
+for (const app of basicApis) await verifyApi(app)
 
 // The pre-commit hook is a shell script, which Git for Windows runs through the sh it ships.
 step('commit, through the pre-commit hook', () => {

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative } from 'node:path'
 import { rootDevPrefix } from './compose.ts'
-import { apiPath, findProjectRoot, readConfig, refuseAdopted } from './database.ts'
+import { apiPaths, findProjectRoot, readConfig, refuseAdopted } from './database.ts'
 import { readJsonc, setJsonc } from './jsonc.ts'
 import { CliError } from './output.ts'
 import { cliVersion, mismatch } from './version.ts'
@@ -88,15 +88,17 @@ function scriptRule(
   }
 }
 
+// The root's `dev` checks each API's database in turn, so a prefix is found anywhere in it, not only at its start.
 function devRule(id: string, file: string, prefix: string): Rule {
   return scriptRule(id, file, `Stop checking the database before \`dev\``, 'dev', (value) =>
-    value.startsWith(prefix)
-      ? { status: 'pending', next: value.slice(prefix.length) }
+    value.includes(prefix)
+      ? { status: 'pending', next: value.replace(prefix, '') }
       : { status: value.includes('database.mjs') ? 'modified' : 'absent', next: value },
   )
 }
 
-function rulesFor(root: string, api: string, templates: string): { rules: Rule[]; script: string } {
+// The rules for one API, and the root's for it in a workspace; the root's README once, with the first API.
+function rulesFor(root: string, api: string, first: boolean): Rule[] {
   const at = (file: string) => relative(root, join(api, file))
   const rules: Rule[] = [
     devRule('api-dev-check', at('package.json'), API_DEV_PREFIX),
@@ -135,8 +137,11 @@ function rulesFor(root: string, api: string, templates: string): { rules: Rule[]
   ]
 
   if (api !== root) {
+    rules.push(devRule('root-dev-check', 'package.json', rootDevPrefix(basename(api))))
+  }
+
+  if (api !== root && first) {
     rules.push(
-      devRule('root-dev-check', 'package.json', rootDevPrefix(basename(api))),
       textRule(
         'root-readme',
         'README.md',
@@ -148,7 +153,7 @@ function rulesFor(root: string, api: string, templates: string): { rules: Rule[]
     )
   }
 
-  return { rules, script: join(templates, 'api', 'scripts', 'database.mjs') }
+  return rules
 }
 
 export async function planClean({
@@ -164,9 +169,9 @@ export async function planClean({
 
   refuseAdopted(readConfig(root), 'clean', 'the one-time setup files Lore generated')
 
-  const api = apiPath(root)
+  const apis = apiPaths(root)
 
-  if (api === undefined) {
+  if (apis.length === 0) {
     return { root, items: [], apply: async () => {} }
   }
 
@@ -179,40 +184,45 @@ export async function planClean({
     throw new CliError('version_mismatch', mismatch(wrote, running, 'clean it'))
   }
 
-  const env = await readFile(join(api, '.env'), 'utf8').catch(() => undefined)
+  for (const api of apis) {
+    const env = await readFile(join(api, '.env'), 'utf8').catch(() => undefined)
 
-  if (!force && env !== undefined && /^DATABASE_URL=MISSING$/m.test(env)) {
-    throw new CliError(
-      'database_missing',
-      'DATABASE_URL is still MISSING: set the database up before removing what sets it up, or pass --force.',
-    )
-  }
-
-  const { rules, script } = rulesFor(root, api, templates)
-  const items: Item[] = []
-  const pending: Rule[] = []
-
-  for (const rule of rules) {
-    const text = await readFile(join(root, rule.file), 'utf8').catch(() => undefined)
-    const status = text === undefined ? 'absent' : rule.inspect(text)
-
-    items.push({ id: rule.id, path: rule.file, description: rule.description, status })
-    if (status === 'pending') {
-      pending.push(rule)
+    if (!force && env !== undefined && /^DATABASE_URL=MISSING$/m.test(env)) {
+      throw new CliError(
+        'database_missing',
+        `DATABASE_URL is still MISSING in ${relative(root, join(api, '.env')) || '.env'}: set the database up before removing what sets it up, or pass --force.`,
+      )
     }
   }
 
-  const scriptPath = join(api, 'scripts', 'database.mjs')
-  const shipped = await readFile(script, 'utf8')
-  const current = await readFile(scriptPath, 'utf8').catch(() => undefined)
-  const scriptItem: Item = {
-    id: 'api-database-script',
-    path: relative(root, scriptPath),
-    description: 'Delete the database setup script',
-    status: current === undefined ? 'absent' : current === shipped ? 'pending' : 'modified',
-  }
+  const shipped = await readFile(join(templates, 'api', 'scripts', 'database.mjs'), 'utf8')
+  const items: Item[] = []
+  const pending: Rule[] = []
+  const scripts: { path: string; item: Item }[] = []
 
-  items.push(scriptItem)
+  for (const [index, api] of apis.entries()) {
+    for (const rule of rulesFor(root, api, index === 0)) {
+      const text = await readFile(join(root, rule.file), 'utf8').catch(() => undefined)
+      const status = text === undefined ? 'absent' : rule.inspect(text)
+
+      items.push({ id: rule.id, path: rule.file, description: rule.description, status })
+      if (status === 'pending') {
+        pending.push(rule)
+      }
+    }
+
+    const path = join(api, 'scripts', 'database.mjs')
+    const current = await readFile(path, 'utf8').catch(() => undefined)
+    const item: Item = {
+      id: 'api-database-script',
+      path: relative(root, path),
+      description: 'Delete the database setup script',
+      status: current === undefined ? 'absent' : current === shipped ? 'pending' : 'modified',
+    }
+
+    items.push(item)
+    scripts.push({ path, item })
+  }
 
   return {
     root,
@@ -223,10 +233,10 @@ export async function planClean({
         await writeFile(path, rule.change(await readFile(path, 'utf8')))
       }
 
-      if (scriptItem.status === 'pending') {
-        await rm(scriptPath)
-        if (existsSync(dirname(scriptPath)) && (await readdir(dirname(scriptPath))).length === 0) {
-          await rmdir(dirname(scriptPath))
+      for (const { path } of scripts.filter((each) => each.item.status === 'pending')) {
+        await rm(path)
+        if (existsSync(dirname(path)) && (await readdir(dirname(path))).length === 0) {
+          await rmdir(dirname(path))
         }
       }
 

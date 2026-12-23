@@ -6,6 +6,7 @@ import {
   type App,
   appsOf,
   appsOfType,
+  DATABASE_PORT,
   PORTS,
   templateOf,
   typesOf,
@@ -33,8 +34,9 @@ import {
 } from './compose.ts'
 import { type Answers, areasFor, growContext, type Knowledge, partsOf } from './context.ts'
 import { findProjectRoot, readConfig, refuseAdopted } from './database.ts'
-import { applyFeatures, enabledFor } from './features.ts'
+import { applyFeatures, enabledFor, enabledForApp } from './features.ts'
 import {
+  composeName,
   nameCompose,
   nameMobileApp,
   run,
@@ -272,7 +274,11 @@ async function write({
 
   journal.creates(directory)
   await copyApp(templates, root, app)
-  await applyFeatures(directory, templateOf(app), enabledFor(answers))
+  await applyFeatures(
+    directory,
+    templateOf(app),
+    enabledForApp(enabledFor(answers), [...apps, app], app),
+  )
   await applyLanguages(directory, answers.languages, answers.multiLanguage)
 
   // The first port of its template that no app of the workspace holds, as each one's .env says today. A worker
@@ -305,6 +311,27 @@ async function write({
 
       return site === undefined ? withPort : withEnvLine(withPort, site, `http://localhost:${free}`)
     })
+
+    // A second API brings its own Postgres, published on the first port no other API's holds.
+    if (app.type === 'api') {
+      const databases = new Set<number>()
+
+      for (const other of appsOfType(apps, 'api')) {
+        databases.add(
+          Number(envLine(await readEnv(at(other)), DATABASE_PORT.key) ?? DATABASE_PORT.from),
+        )
+      }
+
+      let database = DATABASE_PORT.from
+
+      while (databases.has(database)) {
+        database += 1
+      }
+
+      await rewrite(join(directory, '.env.example'), (text) =>
+        withEnvLine(text, DATABASE_PORT.key, String(database)),
+      )
+    }
 
     if (templateOf(app) === 'web-next') {
       await rewrite(join(directory, 'package.json'), (text) => {
@@ -386,9 +413,13 @@ async function write({
   const mobile = appsOfType(apps, 'mobile')[0]
 
   for (const file of ['.env.example', '.env']) {
-    // A new web app is one more origin for the API to trust.
-    if (app.type === 'web' && api !== undefined && existsSync(join(at(api), file))) {
-      await rewrite(join(at(api), file), (text) => {
+    // A new web app is one more origin for every API to trust.
+    for (const each of app.type === 'web' ? appsOfType(apps, 'api') : []) {
+      if (!existsSync(join(at(each), file))) {
+        continue
+      }
+
+      await rewrite(join(at(each), file), (text) => {
         // An API with no web app yet names the template's first web port, which this one may not be on: the first
         // origin is where MCP consent opens, so the first web app replaces it rather than following it.
         const list =
@@ -445,7 +476,7 @@ async function write({
   }
 
   if (app.type === 'api') {
-    await nameCompose(directory, project)
+    await nameCompose(directory, composeName(project, [...apps, app], app))
     await settleMobileScheme(directory, mobile === undefined ? null : schemeFor(project))
   }
 

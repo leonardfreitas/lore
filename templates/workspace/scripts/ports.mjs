@@ -24,8 +24,9 @@ const TEMPLATES = {
   mobile: { key: 'METRO_PORT', fallback: 8081, flag: ['--port'] },
 }
 
-// A port that moves takes these with it: the key to write, in every app of which template. A list holds one URL per
-// app, so only the moving app's entry changes.
+// A port that moves takes these with it: the key to write, in every app of which template, where it pointed at the old
+// port. A list holds one URL per app, so only the moving app's entry changes. Several APIs each have their own
+// address, so only what named the moving one follows it.
 const WEB_ORIGIN = [{ template: 'api', key: 'WEB_ORIGIN', list: true }]
 const FOLLOWERS = {
   api: [
@@ -309,15 +310,16 @@ function movePort(app, from, port) {
     for (const other of apps.filter((each) => each.template === follower.template)) {
       const current = envValue(readEnv(other.directory), follower.key)
       const entries = (current ?? '').split(',').map((entry) => entry.trim())
-      const value =
-        follower.list && current !== undefined
-          ? (entries.includes(before)
-              ? entries.map((entry) => (entry === before ? after : entry))
-              : [...entries, after]
-            ).join(',')
-          : after
 
-      writeEnvValue(other.directory, follower.key, value)
+      if (follower.list && current !== undefined) {
+        const value = entries.includes(before)
+          ? entries.map((entry) => (entry === before ? after : entry))
+          : [...entries, after]
+
+        writeEnvValue(other.directory, follower.key, value.join(','))
+      } else if (current === before) {
+        writeEnvValue(other.directory, follower.key, after)
+      }
     }
   }
 }

@@ -59,6 +59,13 @@ node cli/scripts/verify-dev.mjs ./scratch
 other four, and `cli/test/ports.spec.ts` runs against them. So do `.githooks/pre-commit`, `.github/workflows/flow.yml`
 and `.github/rulesets/`, and `cli/test/compose.spec.ts` fails when a copy drifts.
 
+## An API without sign-in
+
+An API after a project's first is a basic API: `templates/api` with sign-in cut, and every feature that rests on it.
+So what in the template rests on signing in is marked `// lore:sign-in`, a line or a block, or listed under `sign-in`
+in `engine/src/features.ts`, and a change to the API is proved without it too: generate a workspace with
+`--app billing=api` and verify it, as the CI's `several-apis` entry does.
+
 ## One language or several
 
 Every template is written for several languages: each word a person reads comes from `src/i18n/messages/`. A project

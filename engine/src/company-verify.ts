@@ -91,10 +91,29 @@ function projectName(name: string): string {
 }
 
 /**
- * The projects to verify: one per preset; without presets, one per template the company changes. A company that
+ * The projects to verify: one per preset; without presets, one per template the company changes; and, when it changes
+ * the api template, a workspace with a basic API after the first. A company that
  * changes nothing of Lore's templates and has no presets starts Lore's projects, which Lore's CI already proves.
  */
 export async function verifyCases(root: string): Promise<VerifyCase[]> {
+  const templates = join(root, '.lore', 'templates')
+  // A company's api template reaches every API, a basic API too, so a project with one after the first proves it
+  // still holds with sign-in cut.
+  const basicApi: VerifyCase[] =
+    filesUnder(templates, 'api').length > 0
+      ? [
+          {
+            name: 'basic-api',
+            from: 'template',
+            flags: {
+              ...noFlags(projectName('basic-api')),
+              types: 'api',
+              apps: ['basic=api'],
+              monorepo: true,
+            },
+          },
+        ]
+      : []
   const presets = await presetsOf(root)
 
   if (presets.length > 0) {
@@ -112,18 +131,19 @@ export async function verifyCases(root: string): Promise<VerifyCase[]> {
       })
     }
 
-    return cases
+    return [...cases, ...basicApi]
   }
 
-  const templates = join(root, '.lore', 'templates')
-
-  return TEMPLATE_FOLDERS.filter((folder) => filesUnder(templates, folder).length > 0).map(
-    (folder) => ({
-      name: folder,
-      from: 'template',
-      flags: { ...noFlags(projectName(folder)), ...templateFlags(folder) },
-    }),
-  )
+  return [
+    ...TEMPLATE_FOLDERS.filter((folder) => filesUnder(templates, folder).length > 0).map(
+      (folder): VerifyCase => ({
+        name: folder,
+        from: 'template',
+        flags: { ...noFlags(projectName(folder)), ...templateFlags(folder) },
+      }),
+    ),
+    ...basicApi,
+  ]
 }
 
 /**

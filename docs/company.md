@@ -51,7 +51,9 @@ working copy as it stands, its templates laid on Lore's and its rules in `.lore/
 the checks Lore's own CI runs: lint, typecheck, tests, build, the API against Postgres in Docker, and a commit through
 the pre-commit hook. What a preset leaves out is answered with every feature, so no marker cuts the company's code
 away. Without presets it generates each template the company changes, alone and with every feature: a worker beside
-an API, and `workspace` as an API and a web app. A project that fails is kept, and the command names where. It needs
+an API, and `workspace` as an API and a web app. When the company changes the `api` template, it also generates a
+workspace with a basic API after the first, since the company's files reach an API with sign-in cut too: what in them
+rests on signing in is marked `// lore:sign-in` to `// lore:end-sign-in`. A project that fails is kept, and the command names where. It needs
 `pnpm` and Docker, and the ports 3000, 4173 and 5432 free, or `LORE_DB_PORT` for the database.
 
 ## A decision

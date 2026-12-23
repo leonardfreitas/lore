@@ -233,16 +233,16 @@ describe('resolveAnswers with apps named on purpose', () => {
     expect(answers.architecture).toBe('monorepo')
   })
 
-  it('refuses --alone, a second api and a name taken', async () => {
+  it('refuses --alone, a second mobile and a name taken', async () => {
     await expect(
       resolveAnswers(flags({ apps: ['admin=web'], alone: true, ...rest }), undefined),
     ).rejects.toThrow('--app names an app inside a workspace')
     await expect(
-      resolveAnswers(
-        flags({ signIn: 'password', types: 'api', apps: ['worker=api'], ...rest }),
-        undefined,
-      ),
-    ).rejects.toMatchObject({ code: 'invalid_app', message: expect.stringContaining('one api') })
+      resolveAnswers(flags({ types: 'mobile', apps: ['driver=mobile'], ...rest }), undefined),
+    ).rejects.toMatchObject({
+      code: 'invalid_app',
+      message: expect.stringContaining('one mobile'),
+    })
     await expect(
       resolveAnswers(flags({ types: 'web', apps: ['web=web'], ...rest }), undefined),
     ).rejects.toThrow('Another app is already named "web"')

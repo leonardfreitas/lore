@@ -111,6 +111,14 @@ jobs:
             architecture: monorepo
             languages: --single-language --languages en
             flags: --app site=web:next --app press=web:astro --no-mcp --accounts staff --email
+          # Several APIs: the first signs people in, with the web app and the worker beside it, and each after it is a
+          # basic API with its own database and port, one generated and one added by lore add. Two languages.
+          - name: several-apis
+            types: api,web
+            architecture: monorepo
+            languages: --multi-language --languages en,pt-BR
+            flags: --app billing=api --app jobs=worker:lambda --no-mcp --sign-in password --no-email
+            add: api reports
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
@@ -126,10 +134,11 @@ jobs:
       - name: Generate ${{ matrix.name }}
         run: node ${{ github.workspace }}/cli/src/cli.ts new ${{ matrix.name }} --types ${{ matrix.types }} --${{ matrix.architecture }} ${{ matrix.tenancy || '--single-tenant' }} ${{ matrix.languages || '--single-language --languages en' }} ${{ matrix.flags }}
         working-directory: ${{ runner.temp }}
-      # A workspace grows by one web app, installed and formatted as lore add does it, before it is verified.
+      # A workspace grows by one app, a web app unless the matrix names another, installed and formatted as lore add
+      # does it, before it is verified.
       - name: Add an app to ${{ matrix.name }}
         if: matrix.architecture == 'monorepo'
-        run: node ${{ github.workspace }}/cli/src/cli.ts add web portal
+        run: node ${{ github.workspace }}/cli/src/cli.ts add ${{ matrix.add || 'web portal' }}
         working-directory: ${{ runner.temp }}/${{ matrix.name }}
       - name: Verify ${{ matrix.name }}
         run: >
