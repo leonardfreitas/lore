@@ -142,7 +142,7 @@ export const COMMANDS: CommandHelp[] = [
     name: 'add',
     usage: 'lore add <type> [name] [options]',
     summary:
-      'Add an app to this workspace, named after its type unless a name is given; web:next chooses the framework, and worker:lambda or worker:vps adds a worker beside the API. Only the Lore version that generated the project adds to it',
+      'Add an app to this workspace, named after its type unless a name is given; web:next chooses the framework, worker:lambda or worker:vps adds a worker beside the API, and api beside another adds a basic API, with its own database and without sign-in. Only the Lore version that generated the project adds to it',
     options: [{ flag: '--skip-install', description: 'Do not run pnpm install' }, JSON_OPTION],
   },
   {
@@ -150,7 +150,7 @@ export const COMMANDS: CommandHelp[] = [
     usage:
       'lore company init <folder> --name <company> | lore company use <address> | lore company projects | lore company verify',
     summary:
-      "init writes a company's repository of rules into an empty folder, with Lore's at this version, and runs git init; use clones a company's repository with your own git, or brings the clone up to date, and makes it the default; projects, in a company's repository, clones each project it lists with your own git and checks it: behind, unlisted, edited by hand, and the exceptions several projects make; verify, in a company's repository, generates each preset, or without presets each template it changes, from the working copy with every feature, and verifies it as Lore's CI does: lint, typecheck, test, build, the API against Postgres in Docker",
+      "init writes a company's repository of rules into an empty folder, with Lore's at this version, and runs git init; use clones a company's repository with your own git, or brings the clone up to date, and makes it the default; projects, in a company's repository, clones each project it lists with your own git and checks it: behind, unlisted, edited by hand, and the exceptions several projects make; verify, in a company's repository, generates each preset, or without presets each template it changes, and a basic API when it changes the api template, from the working copy with every feature, and verifies it as Lore's CI does: lint, typecheck, test, build, the API against Postgres in Docker",
     options: [
       { flag: '--name <company>', description: "With init: the company's name" },
       JSON_OPTION,
@@ -180,7 +180,8 @@ export const COMMANDS: CommandHelp[] = [
   {
     name: 'db',
     usage: 'lore db [options]',
-    summary: "Create the development database in Docker and write its URL into the API's .env",
+    summary:
+      "Create the development database in Docker and write its URL into the API's .env: the API this directory is in, else the first",
     options: [
       { flag: '--name <name>', description: 'Database name; asked when omitted' },
       {

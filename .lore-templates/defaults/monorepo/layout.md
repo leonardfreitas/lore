@@ -7,7 +7,8 @@ Put the apps in `apps/` and the packages in `packages/`.
 Name an app's directory after its type (`apps/api`, `apps/web`, `apps/mobile`), never after the product. A second web
 app, or an app renamed on purpose, is named for its role (`apps/backoffice`, `apps/blog`), still never after the
 product. The directory, the package and the root script share that name, and `.lore/config.json` lists every app with
-its type, and a web app with its framework. Only `web` repeats; a workspace holds one `api` and one `mobile`.
+its type, and a web app with its framework. `api`, `web` and `worker` repeat; a workspace holds one `mobile`. An API
+after the first is a basic API, without sign-in, and is named for its role too (`apps/billing`).
 
 Start with one package, `packages/api-contract`: the contract the clients share (`defaults/client/data.md`).
 

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { appDirectory, appsOf, appsOfType } from './apps.ts'
 import type { Answers } from './context.ts'
 import type { SignInMethod, SocialProvider } from './features.ts'
@@ -66,16 +66,25 @@ export function refuseAdopted(config: Config, command: string, needs: string): v
   }
 }
 
-// Where the API sits, or undefined when the project has none.
-export function apiPath(root: string): string | undefined {
+// Where each API sits, the first first; none when the project has no API.
+export function apiPaths(root: string): string[] {
   const config = readConfig(root)
-  const [api] = appsOfType(appsOf(config), 'api')
 
-  return api === undefined ? undefined : appDirectory(root, config.architecture, api)
+  return appsOfType(appsOf(config), 'api').map((api) =>
+    appDirectory(root, config.architecture, api),
+  )
 }
 
-export function apiDirectory(root: string): string {
-  const api = apiPath(root)
+// The API a command works on: the one the directory is inside, else the first; undefined when the project has none.
+export function apiPath(root: string, cwd = root): string | undefined {
+  const apis = apiPaths(root)
+  const here = resolve(cwd)
+
+  return apis.find((api) => here === api || here.startsWith(`${api}${sep}`)) ?? apis[0]
+}
+
+export function apiDirectory(root: string, cwd = root): string {
+  const api = apiPath(root, cwd)
 
   if (api === undefined) {
     throw new CliError('no_api', 'This project has no api, so it has no database to create.')
@@ -98,7 +107,7 @@ export function databaseScript(cwd: string): { api: string; script: string } {
 
   refuseAdopted(readConfig(root), 'db', "the database script Lore's api ships")
 
-  const api = apiDirectory(root)
+  const api = apiDirectory(root, cwd)
 
   return { api, script: join(api, SCRIPT) }
 }

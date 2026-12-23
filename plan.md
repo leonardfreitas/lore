@@ -707,8 +707,14 @@ after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version
       language and of two, and on two full ones; nothing generates a basic API yet, so CI proves it from item 3,
       which also brings `lore company verify` a basic API, since a company's `api` template must mark what rests on
       sign-in too.
-   3. Several APIs in `lore new`, `lore add` and presets, with their ports and containers, `verify.mjs` proving every
-      API of a workspace, `lore sync`, and an entry of the CI's matrix.
+   3. **Done:** several APIs in `lore new`, `lore add` and presets: `api` repeats, and `enabledForApp` gives an API
+      after the first `withoutSignIn`. Each takes the next `PORT` and `POSTGRES_PORT`, its Compose project is
+      `<project>-<api>` (the first keeps the project's name, as before), every API trusts the web apps, and the root's
+      `dev` sets each database up. `lore db` works on the API the directory is in, else the first; `lore clean` on
+      every one. `ports.mjs` moves only the URLs that named the old port, so moving one API leaves the others' alone.
+      `verify.mjs` proves each API on its own port; `lore sync` keeps the first API first; `lore company verify` adds
+      a basic API when the company changes the `api` template; and the CI's matrix has `several-apis`, one basic API
+      generated and one added.
    4. The document of `.lore/` on wiring a basic API to another, to the clients and to the workers: a documentation
       session of its own, its decisions asked one at a time.
 

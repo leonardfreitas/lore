@@ -182,7 +182,7 @@ describe('lore add', () => {
     const config = join(target, '.lore/config.json')
     const before = await read(join(target, 'package.json'))
 
-    await expect(add(target, 'api', 'worker')).rejects.toMatchObject({ code: 'invalid_app' })
+    await expect(add(target, 'api', 'web')).rejects.toMatchObject({ code: 'invalid_app' })
     await expect(add(target, 'web')).rejects.toMatchObject({ code: 'invalid_app' })
     expect(() => parseTypeEntry('site', 'lore add', 'invalid_app')).toThrow('site became web:next')
 

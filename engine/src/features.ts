@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
-import type { Template } from './apps.ts'
+import type { App, Template } from './apps.ts'
 import { setJsonc } from './jsonc.ts'
 
 // What a project may leave out. The templates ship with every one of them; a project that answered no receives the
@@ -98,6 +98,15 @@ const RESTS_ON_SIGN_IN = FEATURE_NAMES.filter(
 // A basic API, an API after a project's first: the template with sign-in cut, and everything that rests on it.
 export function withoutSignIn(enabled: Enabled): Enabled {
   return { ...enabled, ...Object.fromEntries(RESTS_ON_SIGN_IN.map((feature) => [feature, false])) }
+}
+
+// What one app of the project receives: the project's features, but an API after the first is a basic API.
+export function enabledForApp(enabled: Enabled, apps: App[], app: App): Enabled {
+  const [first] = apps.filter((each) => each.type === 'api')
+
+  return app.type === 'api' && first !== undefined && first.name !== app.name
+    ? withoutSignIn(enabled)
+    : enabled
 }
 
 type Spec = {

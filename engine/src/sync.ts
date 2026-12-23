@@ -88,8 +88,13 @@ export function flagsFor(raw: RawConfig): string[] {
   const entry = (app: { type: string; framework?: string }) =>
     app.framework === undefined ? app.type : `${app.type}:${app.framework}`
   const apps = raw.apps
-  const named = apps.filter((app) => app.name !== app.type)
-  const unnamed = apps.filter((app) => app.name === app.type)
+  // `--types` comes before every `--app`, so an app named after its type that follows another of its type is named
+  // too: it keeps its place, and the first API stays the one that signs people in.
+  const unnamed = apps.filter(
+    (app, index) =>
+      app.name === app.type && !apps.slice(0, index).some((other) => other.type === app.type),
+  )
+  const named = apps.filter((app) => !unnamed.includes(app))
   const types = [...new Set(apps.map((app) => app.type))]
   const has = (type: string) => types.includes(type)
   const flags = [

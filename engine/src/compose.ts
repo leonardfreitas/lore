@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
-import { type App, appsOfType, PORTS, portOf, templateOf } from './apps.ts'
-import { applyFeatures, cutFeatures, type Enabled, NONE } from './features.ts'
+import { type App, appsOfType, DATABASE_PORT, PORTS, portOf, templateOf } from './apps.ts'
+import { applyFeatures, cutFeatures, type Enabled, enabledForApp, NONE } from './features.ts'
 import { prependProperty, readJsonc, removeWhatBaseDeclares, setJsonc } from './jsonc.ts'
 import { applyLanguages, LANGUAGES, type Language } from './languages.ts'
 
@@ -40,7 +40,7 @@ const PACKAGED_AS = { gitignore: '.gitignore' }
 
 const BRANCHES_SECTION = /^## Branches\n[\s\S]*?(?=^## )/m
 
-// The root's `dev` sets the API's database up first, in whichever directory the API was given.
+// The root's `dev` sets each API's database up first, in whichever directory the API was given.
 export function rootDevPrefix(api: string): string {
   return `node apps/${api}/scripts/database.mjs --check && `
 }
@@ -132,8 +132,13 @@ export async function copyApp(templates: Templates, target: string, app: App): P
   for (const rootOnly of ['.githooks', '.gitattributes', '.github']) {
     await rm(join(destination, rootOnly), { recursive: true, force: true })
   }
+  // A README of the company's, laid over Lore's, may say nothing of branches; Lore's own always does.
+  const companyReadme =
+    typeof templates !== 'string' &&
+    existsSync(join(templates.company, templateOf(app), 'README.md'))
+
   await rewriteText(join(destination, 'README.md'), (text) => {
-    if (!BRANCHES_SECTION.test(text)) {
+    if (!BRANCHES_SECTION.test(text) && !companyReadme) {
       throw new Error(`${join(destination, 'README.md')} no longer carries a Branches section`)
     }
     return text.replace(BRANCHES_SECTION, '')
@@ -282,8 +287,8 @@ function setEnvLine(text: string, key: string, value: string, file: string): str
   return text.replace(line, `${key}=${value}`)
 }
 
-// A second app of a template takes the next port, written where the template wrote the first, and the API trusts
-// every web app, the first one first.
+// A second app of a template takes the next port, written where the template wrote the first; a second API's Postgres
+// takes the next too. Every API trusts every web app, the first one first.
 async function placePorts(target: string, apps: App[]): Promise<void> {
   for (const app of apps) {
     const ports = PORTS[templateOf(app)]
@@ -323,15 +328,24 @@ async function placePorts(target: string, apps: App[]): Promise<void> {
     }
   }
 
-  const [api] = appsOfType(apps, 'api')
+  const apis = appsOfType(apps, 'api')
   const webs = appsOfType(apps, 'web')
 
-  // The template trusts Vite's first port; any other first web, or a second, rewrites the list.
-  if (api !== undefined && webs.length > 0) {
+  for (const [index, api] of apis.entries()) {
     const example = join(target, 'apps', api.name, '.env.example')
-    const origins = webs.map((web) => `http://localhost:${portOf(apps, web)}`).join(',')
 
-    await rewriteText(example, (text) => setEnvLine(text, 'WEB_ORIGIN', origins, example))
+    if (index > 0) {
+      await rewriteText(example, (text) =>
+        setEnvLine(text, DATABASE_PORT.key, String(DATABASE_PORT.from + index), example),
+      )
+    }
+
+    // The template trusts Vite's first port; any other first web, or a second, rewrites the list.
+    if (webs.length > 0) {
+      const origins = webs.map((web) => `http://localhost:${portOf(apps, web)}`).join(',')
+
+      await rewriteText(example, (text) => setEnvLine(text, 'WEB_ORIGIN', origins, example))
+    }
   }
 }
 
@@ -504,7 +518,7 @@ export async function composeWorkspace({
     const directory = await copyApp(templates, target, app)
 
     // Before the catalog is collected, so a dependency that leaves never reaches it.
-    await applyFeatures(directory, templateOf(app), features)
+    await applyFeatures(directory, templateOf(app), enabledForApp(features, apps, app))
     await applyLanguages(directory, languages, multiLanguage)
     directories.push(directory)
   }
@@ -526,7 +540,9 @@ export async function composeWorkspace({
   // parallel run would bury, so the root asks first and each app's own check then finds nothing to do.
   // `pnpm -r --parallel` starts each app in its own process group, so Ctrl+C reaches pnpm and leaves the apps
   // running. The ports script wraps the run, remembers what it started, and stops all of it on the way out.
-  const database = api === undefined ? '' : rootDevPrefix(api.name)
+  const database = appsOfType(apps, 'api')
+    .map((each) => rootDevPrefix(each.name))
+    .join('')
   const dev = `${database}node scripts/ports.mjs --all -- pnpm -r --parallel dev`
 
   await rewriteText(join(target, 'package.json'), (text) =>

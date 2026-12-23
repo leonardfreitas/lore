@@ -317,8 +317,10 @@ describe('the ports check with apps named on purpose', () => {
   })
 
   const BACKOFFICE = 39_004
+  const BILLING = 39_005
 
-  // An api renamed server, and a second web on Next beside the first: only config.json says what each directory is.
+  // An api renamed server, a second web on Next beside the first, and a basic API with no address of its own to
+  // follow it: only config.json says what each directory is.
   async function workspace() {
     root = await mkdtemp(join(tmpdir(), 'lore-ports-named-'))
 
@@ -326,6 +328,7 @@ describe('the ports check with apps named on purpose', () => {
       { name: 'server', type: 'api' },
       { name: 'web', type: 'web', framework: 'vite' },
       { name: 'backoffice', type: 'web', framework: 'next' },
+      { name: 'billing', type: 'api' },
     ]
 
     await mkdir(join(root, '.lore'), { recursive: true })
@@ -360,6 +363,10 @@ describe('the ports check with apps named on purpose', () => {
       join(root, 'apps/backoffice/.env'),
       `WEB_PORT=${BACKOFFICE}\nNEXT_PUBLIC_API_URL=http://localhost:${API}\n`,
     )
+    await writeFile(
+      join(root, 'apps/billing/.env'),
+      `PORT=${BILLING}\nWEB_ORIGIN=http://localhost:${WEB},http://localhost:${BACKOFFICE}\n`,
+    )
   }
 
   const env = (path: string) => readFile(join(root, path), 'utf8')
@@ -370,7 +377,9 @@ describe('the ports check with apps named on purpose', () => {
     const { status, out } = ports(root, ['--all', '--json'])
 
     expect(status).toBe(0)
-    expect(out.data).toEqual({ ports: { server: API, web: WEB, backoffice: BACKOFFICE } })
+    expect(out.data).toEqual({
+      ports: { server: API, web: WEB, backoffice: BACKOFFICE, billing: BILLING },
+    })
     expect(ports(join(root, 'apps/backoffice'), ['--check', '--json']).out.data).toEqual({
       ports: { backoffice: BACKOFFICE },
     })
@@ -406,5 +415,22 @@ describe('the ports check with apps named on purpose', () => {
     expect(await env('apps/backoffice/.env')).toContain(
       `NEXT_PUBLIC_API_URL=http://localhost:${moved}`,
     )
+    expect(await env('apps/billing/.env')).not.toContain('API_URL')
+  })
+
+  it('moves a second API alone: what points at the first stays where it is', async () => {
+    await workspace()
+    release = await hold(BILLING)
+
+    const { status, out } = ports(join(root, 'apps/billing'), ['--check', '--change', '--json'])
+    const moved = out.data?.ports?.billing
+
+    expect(status).toBe(0)
+    expect(moved).toBeGreaterThan(BILLING)
+    expect(await env('apps/billing/.env')).toBe(
+      `PORT=${moved}\nWEB_ORIGIN=http://localhost:${WEB},http://localhost:${BACKOFFICE}\n`,
+    )
+    expect(await env('apps/server/.env')).toContain(`API_URL=http://localhost:${API}\n`)
+    expect(await env('apps/web/.env')).toContain(`VITE_API_URL=http://localhost:${API}\n`)
   })
 })

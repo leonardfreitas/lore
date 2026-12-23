@@ -70,9 +70,11 @@ describe('the projects lore company verify generates', () => {
     })
     const cases = await verifyCases(work)
 
+    // The company changes the api template, which a basic API receives too.
     expect(cases.map((each) => [each.name, each.from])).toEqual([
       ['Saas_App', 'preset'],
       ['site', 'preset'],
+      ['basic-api', 'template'],
     ])
 
     const folder = await mkdtemp(join(tmpdir(), 'lore-company-verify-'))
@@ -92,6 +94,14 @@ describe('the projects lore company verify generates', () => {
 
     expect(site.apps).toEqual([{ name: 'web', type: 'web', framework: 'next' }])
     expect(site.architecture).toBe('alone')
+
+    const basic = await resolveAnswers(defined(cases[2]).flags, EVERY_FEATURE, folder)
+
+    expect(basic.apps).toEqual([
+      { name: 'api', type: 'api' },
+      { name: 'basic', type: 'api' },
+    ])
+    expect(basic.architecture).toBe('monorepo')
   })
 
   it('is, without presets, one per template the company changes', async () => {
@@ -171,17 +181,20 @@ process.exit(target.endsWith('broken') ? 1 : 0)
       [['--types', 'api', '--architecture', 'alone'], true, true],
       [['--types', 'api', '--architecture', 'alone'], true, true],
       [['--types', 'api', '--architecture', 'alone'], true, true],
+      [['--types', 'api', '--architecture', 'monorepo'], false, true],
     ])
     expect(lines).toEqual([
       'The preset api: api, alone.',
       'The preset broken: api, alone.',
       'The preset good: api, alone.',
+      'The template basic-api: api, basic (api), monorepo.',
     ])
     // A preset named after a type still makes a project, though a workspace keeps that name for its app.
     expect(verified.cases.map((each) => [each.name, each.passed])).toEqual([
       ['api', true],
       ['broken', false],
       ['good', true],
+      ['basic-api', true],
     ])
 
     const [, broken, good] = verified.cases

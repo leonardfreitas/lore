@@ -67,13 +67,13 @@ describe('app names', () => {
 })
 
 describe('validateApps', () => {
-  it('lets web repeat, and nothing else', () => {
+  it('lets api, web and worker repeat, and nothing else', () => {
     const twoWebs = [...defaultApps(['api', 'web']), { name: 'backoffice', type: 'web' } as App]
 
     expect(() => validateApps(twoWebs, 'acme')).not.toThrow()
     expect(() =>
-      validateApps([...defaultApps(['api']), { name: 'worker', type: 'api' }], 'acme'),
-    ).toThrow('A workspace holds one api')
+      validateApps([...defaultApps(['api']), { name: 'billing', type: 'api' }], 'acme'),
+    ).not.toThrow()
     expect(() =>
       validateApps([...defaultApps(['mobile']), { name: 'driver', type: 'mobile' }], 'acme'),
     ).toThrow('A workspace holds one mobile')

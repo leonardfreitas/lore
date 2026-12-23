@@ -413,7 +413,7 @@ async function runAdd(args: string[], json: boolean): Promise<Result> {
 
   return {
     data: added,
-    text: `Added ${added.app.name}, a ${added.app.type}, in apps/${added.app.name}.\nNext:\n${steps.map((step) => `  ${step}\n`).join('')}`,
+    text: `Added ${added.app.name}, ${added.app.type === 'api' ? 'an' : 'a'} ${added.app.type}, in apps/${added.app.name}.\nNext:\n${steps.map((step) => `  ${step}\n`).join('')}`,
   }
 }
 

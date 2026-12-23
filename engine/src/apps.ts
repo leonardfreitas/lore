@@ -59,9 +59,10 @@ export const TEMPLATE_FOLDERS: string[] = [
 
 export const TYPES: AppType[] = ['api', 'web', 'mobile', 'worker']
 
-// A second api would need its own database, contract and clients to point at it, and a second mobile app its own
-// scheme for the API to send it back to; neither is offered. Several workers each deploy on their own.
-export const REPEATABLE: AppType[] = ['web', 'worker']
+// A larger project splits its back end into several APIs, each with its own database; the first signs people in, and
+// each after it is a basic API (plan.md, step 5). A second mobile app would need its own scheme for the API to send it
+// back to, and is not offered. Several workers each deploy on their own.
+export const REPEATABLE: AppType[] = ['api', 'web', 'worker']
 
 const APP_NAME = /^[a-z][a-z0-9-]*$/
 
@@ -210,6 +211,10 @@ export const PORTS: Partial<Record<Template, { key: string; from: number; site?:
   'web-astro': { key: 'WEB_PORT', from: 4321, site: 'PUBLIC_SITE_URL' },
   mobile: { key: 'METRO_PORT', from: 8081 },
 }
+
+// Where an API keeps the port its own Postgres is published on, read by its docker-compose.yml: a second API takes
+// the next, so both databases run at once.
+export const DATABASE_PORT = { key: 'POSTGRES_PORT', from: 5432 }
 
 // Where a client reads the API's address, which each bundler exposes to the browser under its own prefix.
 export const API_URL_KEYS: Partial<Record<Template, string>> = {
