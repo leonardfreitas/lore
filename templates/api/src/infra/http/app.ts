@@ -126,7 +126,6 @@ export async function buildApp(container: DependencyContainer): Promise<FastifyI
   // // Only the project's first API calls this one: before every route, so none is left open.
   // registerServiceToken(app, env.SERVICE_TOKEN)
   // lore:end-basic-api
-
   // lore:sign-in
   registerAuthHook(app)
 
