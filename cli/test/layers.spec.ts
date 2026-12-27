@@ -126,6 +126,42 @@ describe('the rules split into layers', () => {
       expect(existsSync(join(root, 'one/.lore/libs/expo'))).toBe(false)
     })
 
+    it('gives Amazon SES, its rule and its package, only to a project that sends mail', async () => {
+      root = await mkdtemp(join(tmpdir(), 'lore-layers-'))
+      const answers: Answers = {
+        name: 'acme',
+        types: ['api'],
+        apps: [{ name: 'api', type: 'api' }],
+        architecture: 'alone',
+        multiTenant: false,
+        multiLanguage: false,
+        languages: ['en'],
+        mcp: false,
+        signIn: ['password'],
+        email: false,
+        social: [],
+      }
+
+      await generate({ templates, knowledge, target: join(root, 'quiet'), install: false, answers })
+      await generate({
+        templates,
+        knowledge,
+        target: join(root, 'mail'),
+        install: false,
+        answers: { ...answers, email: true },
+      })
+      const pkg = async (path: string) => JSON.parse(await readFile(join(root, path), 'utf8'))
+
+      expect(existsSync(join(root, 'mail/.lore/libs/ses/api/mailer.md'))).toBe(true)
+      expect(existsSync(join(root, 'mail/src/infra/email/ses-mailer.adapter.ts'))).toBe(true)
+      expect((await pkg('mail/package.json')).dependencies['@aws-sdk/client-sesv2']).toBeDefined()
+      expect(existsSync(join(root, 'quiet/.lore/libs/ses'))).toBe(false)
+      expect(existsSync(join(root, 'quiet/src/infra/email'))).toBe(false)
+      expect(
+        (await pkg('quiet/package.json')).dependencies['@aws-sdk/client-sesv2'],
+      ).toBeUndefined()
+    })
+
     it("gives the base's rule on tenants, and the tenancy feature, only to a multi-tenant project", async () => {
       root = await mkdtemp(join(tmpdir(), 'lore-layers-'))
       const answers: Answers = {

@@ -734,7 +734,26 @@ after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version
 
 **Released as 1.7.0 (2026-12-26):** several APIs in a workspace, items 1 to 5 above. The tag publishes it to npm.
 
-Deploying and sending real email, which were next, wait.
+**Sending real email, decided on 2026-12-26.** The owner chose Amazon SES, which revises "Lore never installs a tool
+requiring a commercial account" for email alone (`docs/stack.md`): the adapter ships dormant, and a project without an
+AWS account runs as before, its mail in the log. The rule stays free to change: a company replaces
+`libs/ses/api/mailer.md` and the adapter, and a project's `.context/` wins over both.
+1. **The SDK alone,** `@aws-sdk/client-sesv2`'s `SendEmailCommand` in a `SesMailer`, not Nodemailer, which needs the
+   same package beneath it.
+2. **When it is configured:** `MAIL_FROM` set, in any environment, sends through SES; unset, `LogMailer` writes to
+   the log, and production refuses to start on it.
+3. **Credentials from the AWS chain,** the role in production; `env.ts` declares `MAIL_FROM`, an address, and
+   `AWS_REGION`, required beside it.
+4. **Text and html:** the `Mail` gains an `html`, which `htmlOf` builds from the text, so each language's mail is
+   written once.
+5. **A failed send is logged and swallowed,** after the SDK's own retries, with SES's answer and never the subject or
+   the text, which carry the code.
+6. **The rule split:** `features/email/api/mailer.md` neutral, `libs/ses/api/mailer.md` how SES fulfils it.
+7. **Proved with a client of the test's own,** which checks the command sent; no AWS account in CI.
+
+   **Done:** all of it, in one pull request.
+
+Deploying, which was next, waits.
 
 ## Prumo's leftovers
 

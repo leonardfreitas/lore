@@ -2,6 +2,7 @@ import { inject, injectable } from 'tsyringe'
 import type { EmailChangeDto } from '@/domain/auth/dto/email-change.dto'
 import { User } from '@/domain/auth/entities/user.entity'
 import { InvalidCodeError } from '@/domain/auth/errors/invalid-code.error'
+import { htmlOf } from '@/domain/auth/mail-html'
 import { MAILER, type Mailer } from '@/domain/auth/ports/mailer.port'
 import { ONE_TIME_CODES, type OneTimeCodes } from '@/domain/auth/ports/one-time-codes.port'
 import {
@@ -80,13 +81,14 @@ export class ChangeEmailUseCase {
       const profile = await this.profiles.findByUserId(userId)
       const { subject, text } = messagesFor(profile?.locale ?? BASE_LOCALE).mail.emailChanged
 
-      await this.mailer.send({ to: changed.previous, subject, text })
+      await this.mailer.send({ to: changed.previous, subject, text, html: htmlOf(text) })
       // lore:end-multi-language
       // lore:single-language
       // await this.mailer.send({
       //   to: changed.previous,
       //   subject: messages.mail.emailChanged.subject,
       //   text: messages.mail.emailChanged.text,
+      //   html: htmlOf(messages.mail.emailChanged.text),
       // })
       // lore:end-single-language
     }

@@ -431,9 +431,13 @@ export const FEATURES: Record<Feature, Spec> = {
         'src/infra/http/controllers/email-change.controller.ts',
         'test/infra/http/controllers/email-change.controller.spec.ts',
         'test/support/fakes/fake-mailer.ts',
+        'src/domain/auth/mail-html.ts',
+        'test/domain/auth/mail-html.spec.ts',
+        'test/infra/email',
       ],
     },
-    dependencies: {},
+    // Amazon SES, which sends once MAIL_FROM is set.
+    dependencies: { api: ['@aws-sdk/client-sesv2'] },
   },
   // Verification and password reset of a password account, by a code sent through the Mailer port.
   email: {

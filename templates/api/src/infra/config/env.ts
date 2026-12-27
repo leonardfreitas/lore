@@ -35,6 +35,13 @@ const envSchema = z.object({
     .pipe(
       z.union([z.boolean(), z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()])).min(1)]),
     ),
+  // lore:mail
+  // Who the mail comes from, an address or domain verified in Amazon SES. Unset, mail goes to the log, which
+  // production refuses.
+  MAIL_FROM: z.email().optional(),
+  // The SES region MAIL_FROM is verified in; required with it.
+  AWS_REGION: z.string().min(1).optional(),
+  // lore:end-mail
   // lore:phone-code
   // The countries a sign-in text may go to, as ISO 3166 codes, comma-separated. Required: a paid text to anywhere is a
   // bill an attacker runs up by asking for codes to numbers they pay for.
@@ -133,6 +140,13 @@ export function validate(raw: Record<string, unknown>): Env {
     throw new Error(`Invalid environment: ${named}`)
   }
 
+  // lore:mail
+  // SES needs the region its sender is verified in, or the first mail fails where the boot could have.
+  if (result.data.MAIL_FROM !== undefined && result.data.AWS_REGION === undefined) {
+    throw new Error('Invalid environment: AWS_REGION')
+  }
+
+  // lore:end-mail
   const refused = developmentOnly(result.data)
 
   if (refused.length > 0) {
