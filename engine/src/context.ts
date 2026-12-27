@@ -107,6 +107,7 @@ const FEATURE_LAYERS: Record<string, (answers: Answers) => boolean> = {
   tenancy: (answers) => answers.multiTenant,
   languages: (answers) => answers.multiLanguage,
   workers: (answers) => answers.types.includes('worker'),
+  apis: (answers) => appsOf(answers).filter((app) => app.type === 'api').length > 1,
 }
 
 // The libraries every project is built on, and those each template adds: each names a folder of `libs/`. Sentry is

@@ -91,6 +91,7 @@ A feature sits at `features/<feature>/<area>/`, whole, with the libraries its co
 | `auth` | Sign-in and sessions on the API, and the session in a client | **always** |
 | `languages` | The messages every word comes from and how a language is added (`core/`), and what the API, each client, the web and mobile add | the project answered `--multi-language` |
 | `workers` | The routes only a worker calls (`api/`), how a job is written, and how a worker is deployed (`worker/`) | type is `worker` |
+| `apis` | How the first API reaches a basic API, and that nothing else does | the workspace holds more than one API |
 | `tenancy` | Isolation by tenant on the API, and the tenant in a client | the project is multi-tenant |
 | `mcp` | The MCP server, its tools and their scopes, and the OAuth that authorizes them | the project has an api and a web and answered yes to MCP |
 | `codes` | One-time codes whatever their channel: the table, the limits, the sweep, and answers that say nothing about accounts | the project has an api and sends any code |

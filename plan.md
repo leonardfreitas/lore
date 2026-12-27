@@ -715,8 +715,17 @@ after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version
       `verify.mjs` proves each API on its own port; `lore sync` keeps the first API first; `lore company verify` adds
       a basic API when the company changes the `api` template; and the CI's matrix has `several-apis`, one basic API
       generated and one added.
-   4. The document of `.lore/` on wiring a basic API to another, to the clients and to the workers: a documentation
-      session of its own, its decisions asked one at a time.
+   4. **Done:** the document of `.lore/` on wiring a basic API, decided on 2026-12-26. Lore still wires nothing; the
+      document is the rule a project follows when it does. Only the first API calls a basic API: no client, and no
+      worker, which goes through a route under the first API's `/api/internal`. Each basic API has a token of its own,
+      `SERVICE_TOKEN`, and answers 404 without it under `/api`; the first API holds `<NAME>_URL` and `<NAME>_TOKEN`.
+      A basic API has no person: the first API sends the ids a route needs as data of that route. It lives in a
+      feature of its own, `features/apis/api/wiring.md`, which ships only to a workspace of more than one API (and
+      arrives with `lore add`), so a company may replace it. That no app reads another's database is a line of
+      `base/monorepo/dependencies.md`, which no company replaces.
+   5. The guard in the template: a basic API born with the hook that answers 404 without `SERVICE_TOKEN`, health and
+      readiness left open, and its tests; the engine writes the token into the basic API's `.env` and the pair
+      `<NAME>_URL` and `<NAME>_TOKEN` into the first API's. Then `wiring.md` names those tests as its enforcement.
 
 Deploying and sending real email, which were next, wait.
 
