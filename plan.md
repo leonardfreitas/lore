@@ -732,6 +732,8 @@ after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version
       after the first may not be named `api`, `database` or `worker`, whose keys the first API's `.env` holds, and
       `ports.mjs` moves `<NAME>_URL` with the basic API's port. `wiring.md` names the tests as its enforcement.
 
+**Released as 1.7.0 (2026-12-26):** several APIs in a workspace, items 1 to 5 above. The tag publishes it to npm.
+
 Deploying and sending real email, which were next, wait.
 
 ## Prumo's leftovers
