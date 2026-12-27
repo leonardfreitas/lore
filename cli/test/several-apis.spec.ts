@@ -107,6 +107,47 @@ describe('a workspace of several APIs', () => {
     expect(apiPath(target, join(reports, 'src'))).toBe(reports)
   })
 
+  it('gives the wiring of a basic API only to a workspace of several, lore add included', async () => {
+    const target = await workspace()
+    const wiring = '.lore/features/apis/api/wiring.md'
+
+    expect(existsSync(join(target, wiring))).toBe(true)
+    expect(await read(join(target, '.lore/INDEX.md'))).toContain('features/apis/api/wiring.md')
+
+    const alone = join(root, 'one')
+    await generate({
+      templates,
+      knowledge,
+      target: alone,
+      install: false,
+      answers: {
+        name: 'one',
+        types: ['api', 'web'],
+        apps: [
+          { name: 'api', type: 'api' },
+          { name: 'web', type: 'web', framework: 'vite' },
+        ],
+        architecture: 'monorepo',
+        multiTenant: false,
+        multiLanguage: false,
+        languages: ['en'],
+        mcp: false,
+        signIn: ['password'],
+        email: false,
+        social: [],
+      },
+    })
+
+    expect(existsSync(join(alone, '.lore/features/apis'))).toBe(false)
+    expect(await read(join(alone, '.lore/base/monorepo/dependencies.md'))).toContain(
+      "Never let an app read or write another app's database.",
+    )
+
+    await addApp({ templates, knowledge, cwd: alone, type: 'api', name: 'billing', install: false })
+
+    expect(existsSync(join(alone, wiring))).toBe(true)
+  })
+
   it('cleans the database setup of every API', async () => {
     const target = await workspace()
 

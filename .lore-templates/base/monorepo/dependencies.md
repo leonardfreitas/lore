@@ -6,6 +6,9 @@ Let an app depend on packages. **Never let an app depend on another app**, not e
 
 Never let a package depend on an app.
 
+**Never let an app read or write another app's database.** An API's database is that API's alone: what another app
+needs of its data, it asks that API for.
+
 ## Rationale
 
 An app depending on another app is tempting (importing a type from the API looks like the way to stop duplicating the
@@ -19,6 +22,10 @@ and nothing stops somebody swapping it for a value import when the type later be
 
 If two apps need the same thing, it belongs in a package.
 
+A database is the same boundary at runtime. The API that owns it is the only one that applies its rules and changes
+its tables; an app that read it directly would carry a second copy of those rules, and break the day a migration
+renamed a column it never knew it used.
+
 ## Applies to
 
 Every `package.json` and every import in the workspace.
@@ -29,8 +36,11 @@ Every `package.json` and every import in the workspace.
 ✅  apps/web  → packages/api-contract
 ❌  apps/web  → apps/api
 ❌  apps/web  → import type { User } from '../../api/src/…'
+
+✅  apps/api  → <BILLING_URL>/api/invoices
+❌  apps/api  → billing's DATABASE_URL
 ```
 
 ## Enforcement
 
-**Review only.** That no app imports from another app.
+**Review only.** That no app imports from another app, and that no app holds another's `DATABASE_URL`.
