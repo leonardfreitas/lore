@@ -224,3 +224,26 @@ to the same code and the same `.lore/`.
 - **Lore installs through npm alone,** `npm install --global @leonardfreitas/lore`. Lore Desktop and the install
   scripts are gone, and `lore self-update` updates through npm.
 
+### 1.7.0
+
+Several APIs in a workspace. A project of one API syncs to nearly the same code and the same `.lore/`, as the last
+item says.
+
+- **An API after the first is a basic API:** `--app billing=api` in `lore new`, `lore add api billing` in a workspace,
+  and `apps` in a preset. It is the `api` template with sign-in cut, and everything that rests on it: no account, no
+  table, no secret. Each has its own port, its own Postgres on the next `POSTGRES_PORT`, and a Compose project named
+  `<project>-<api>`. `lore db` works on the API the directory is in, else the first, and `lore clean` on every one.
+- **Only the first API calls a basic API,** as `.lore/features/apis/api/wiring.md` says, which only a workspace of
+  more than one API receives. A basic API answers 404 under `/api` without its `SERVICE_TOKEN`, and the first API's
+  `.env` holds `<NAME>_URL` and `<NAME>_TOKEN` for each. An API after the first may not be named `api`, `database`
+  or `worker`, whose keys the first API's `.env` already holds.
+- **A company's `api` template** marks what rests on signing in `// lore:sign-in`, and what only a basic API has
+  `// lore:basic-api` (`docs/company.md`). `lore company verify` now generates a basic API too when the company
+  changes the `api` template, and fails where a company's file reaches what a basic API does not have.
+- **What `code.patch` carries into an existing project** is small. MikroORM is told an API may start with no entity
+  (`discovery.warnWhenNoEntities: false`). The worker's token is compared through a new `src/infra/http/bearer.ts`.
+  `scripts/ports.mjs`, in every app and at the root, moves only the URLs that named the old port. Two tests are
+  rewritten to hold without sign-in, `env.spec.ts` and `locale.hook.spec.ts`. A project without MCP loses the MCP
+  sentence beside `WEB_ORIGIN`, and a few comments and the README's paragraph on `.env` are reworded. In `.lore/`,
+  `base/monorepo/dependencies.md` says no app reads or writes another app's database, and
+  `defaults/monorepo/layout.md` that `api` repeats.
