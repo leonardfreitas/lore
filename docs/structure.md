@@ -76,7 +76,7 @@ on another writes its files under `libs/` without the engine knowing it.
 | Area | Holds | Ships when |
 |---|---|---|
 | `core/` | What crosses every type: testing, TypeScript config, Biome and the hooks, file naming, code style, the branch flow, in its layers; under `core/` itself, how `.lore/` and `.context/` work (`context.md`) and, in an adopted project, how it is brought in (`adoption.md`) | **always** |
-| `api/` | The domain/infra structure, the HTTP edge, configuration, errors and logs, in its layers; Fastify, Zod, tsyringe, MikroORM and Sentry under `libs/` | type is `api` |
+| `api/` | The domain/infra structure, the HTTP edge, configuration, errors and logs, in its layers; Fastify, Zod, tsyringe, MikroORM, Sentry and SES under `libs/` | type is `api` |
 | `database/` | Database rules and performance, in its layers. Separate from `api/`, since it is about the data, not the HTTP edge | type is `api` |
 | `client/` | What every client shares, in its layers: the contract with the API, structure, protected screens, configuration, forms and components; each framework's part under `libs/` (Vite, Next, Astro, Expo, TanStack Router and Query, React Hook Form, shadcn, NativeWind) | type is `web` or `mobile` |
 | `web/` | Rendering public and signed-in pages; Next's and Astro's part under `libs/` | type is `web` |

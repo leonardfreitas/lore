@@ -65,8 +65,9 @@ same command is `node --env-file-if-exists=.env dist/infra/cli/create-admin.js a
 <!-- lore:email-code -->
 
 Anyone signs in by a 6-digit code: `/api/auth/email/code` sends it, and `/api/auth/email/sign-in` checks it,
-creating the account the first time. No mail is sent yet: `LogMailer` writes each mail to this API's log, in a line
-starting `[mail] to`, so read the code there.
+creating the account the first time. Until `MAIL_FROM` is set, no mail is sent: `LogMailer` writes each mail to
+this API's log, in a line starting `[mail] to`, so read the code there. Set it, with `AWS_REGION`, and Amazon SES
+sends; see `.lore/libs/ses/api/mailer.md`.
 <!-- lore:end-email-code -->
 <!-- lore:phone-code -->
 
@@ -79,9 +80,9 @@ going live; see `.lore/features/phone/api/`.
 
 An account must confirm its email before it can sign in. `/api/auth/email/verification` and `/api/auth/email/verify`
 send and check the 6-digit code, and `/api/auth/password/forgot` and `/api/auth/password/reset` do the same for a new
-password. No mail is sent yet: the `Mailer` port's only adapter, `LogMailer`, writes each mail to this API's log, in
-a line starting `[mail] to`, so read the code there. Sending real mail is another adapter behind the same port; see
-`.lore/features/email/api/mailer.md`.
+password. Until `MAIL_FROM` is set, no mail is sent: `LogMailer` writes each mail to this API's log, in a line
+starting `[mail] to`, so read the code there. Set it, with `AWS_REGION`, and Amazon SES sends; see
+`.lore/libs/ses/api/mailer.md`.
 <!-- lore:end-email -->
 <!-- lore:social -->
 

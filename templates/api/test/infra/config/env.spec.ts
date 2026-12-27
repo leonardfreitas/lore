@@ -26,6 +26,26 @@ describe('WEB_ORIGIN', () => {
   })
 })
 
+// lore:mail
+describe('MAIL_FROM', () => {
+  const env = { ...RAW, WEB_ORIGIN: 'http://localhost:5173' }
+
+  it('names the sender, with the SES region it is verified in', () => {
+    const mail = validate({ ...env, MAIL_FROM: 'no-reply@example.com', AWS_REGION: 'us-east-1' })
+
+    expect(mail.MAIL_FROM).toBe('no-reply@example.com')
+    expect(validate(env).MAIL_FROM).toBeUndefined()
+  })
+
+  it('refuses a sender without a region, and one that is not an address', () => {
+    expect(() => validate({ ...env, MAIL_FROM: 'no-reply@example.com' })).toThrow('AWS_REGION')
+    expect(() => validate({ ...env, MAIL_FROM: 'no-reply', AWS_REGION: 'us-east-1' })).toThrow(
+      'MAIL_FROM',
+    )
+  })
+})
+// lore:end-mail
+
 // lore:sign-in
 describe('SESSION_LIFETIME_DAYS', () => {
   const env = { ...RAW, WEB_ORIGIN: 'http://localhost:5173' }

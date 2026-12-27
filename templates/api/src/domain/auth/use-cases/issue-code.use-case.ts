@@ -5,6 +5,7 @@ import {
   OneTimeCode,
 } from '@/domain/auth/entities/one-time-code.entity'
 import { TooManyCodesError } from '@/domain/auth/errors/too-many-codes.error'
+import { htmlOf } from '@/domain/auth/mail-html' // lore:mail
 import { MAILER, type Mailer } from '@/domain/auth/ports/mailer.port' // lore:mail
 import { ONE_TIME_CODES, type OneTimeCodes } from '@/domain/auth/ports/one-time-codes.port'
 import { TEXT_MESSAGES, type TextMessages } from '@/domain/auth/ports/text-messages.port' // lore:sms
@@ -166,10 +167,13 @@ export class IssueCodeUseCase {
     const mail = channel === 'email' ? MAILS[purpose]?.(messages) : undefined
 
     if (mail !== undefined) {
+      const text = format(mail.text, { code })
+
       await this.mailer.send({
         to: destination,
         subject: format(mail.subject, { code }),
-        text: format(mail.text, { code }),
+        text,
+        html: htmlOf(text, code),
       })
     }
     // lore:end-multi-language
@@ -177,7 +181,7 @@ export class IssueCodeUseCase {
     // const mail = channel === 'email' ? MAILS[purpose]?.(code) : undefined
     //
     // if (mail !== undefined) {
-    //   await this.mailer.send({ to: destination, ...mail })
+    //   await this.mailer.send({ to: destination, ...mail, html: htmlOf(mail.text, code) })
     // }
     // lore:end-single-language
 

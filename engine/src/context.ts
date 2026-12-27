@@ -115,7 +115,7 @@ const FEATURE_LAYERS: Record<string, (answers: Answers) => boolean> = {
 const COMMON_LIBRARIES = ['typescript', 'biome', 'pnpm']
 
 const LIBRARIES: Record<Template, string[]> = {
-  api: ['swc', 'tsyringe', 'fastify', 'zod', 'mikroorm', 'postgres', 'vitest', 'sentry'],
+  api: ['swc', 'tsyringe', 'fastify', 'zod', 'mikroorm', 'postgres', 'vitest', 'sentry', 'ses'],
   'web-vite': [
     'vite',
     'react',
