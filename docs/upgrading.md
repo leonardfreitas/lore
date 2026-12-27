@@ -247,3 +247,21 @@ item says.
   sentence beside `WEB_ORIGIN`, and a few comments and the README's paragraph on `.env` are reworded. In `.lore/`,
   `base/monorepo/dependencies.md` says no app reads or writes another app's database, and
   `defaults/monorepo/layout.md` that `api` repeats.
+
+### 1.8.0
+
+Real email, through Amazon SES. A project that does not send mail syncs to the same code and the same `.lore/`.
+
+- **Mail goes out through SES once `MAIL_FROM` is set,** in any environment, to an address or domain verified in SES,
+  with `AWS_REGION` beside it; `env.ts` refuses one without the other. Unset, `LogMailer` writes each mail to the log
+  as before, and production still refuses to start on it. The credentials come from the AWS chain: the role of the
+  machine or function in production, `AWS_PROFILE` or the standard keys on a developer's machine, with
+  `ses:SendEmail` granted. A new SES account sends only to verified addresses until it leaves the sandbox.
+- **Every mail is sent as text and html.** `Mail` gains `html`, which the use cases build with `htmlOf` from the
+  text, so each language's mail is still written once. A project that wrote mails of its own adds the html the same
+  way, or leaves it out: the text alone still sends.
+- **What `code.patch` carries:** `SesMailer`, `mail-html.ts`, the port, the two use cases that send mail, `codes.di.ts`,
+  `MAIL_FROM` and `AWS_REGION` in `env.ts` and `.env.example`, `@aws-sdk/client-sesv2` in `package.json` and the
+  workspace's catalog, the README, and their tests. A project that already registered its own `Mailer` in
+  `codes.di.ts` keeps it, and takes from the patch only what it wants. In `.lore/`, `features/email/api/mailer.md` is
+  now neutral about the provider, and `libs/ses/api/mailer.md` says how SES fulfils it.

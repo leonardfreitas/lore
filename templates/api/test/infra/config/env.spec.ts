@@ -44,8 +44,8 @@ describe('MAIL_FROM', () => {
     )
   })
 })
-// lore:end-mail
 
+// lore:end-mail
 // lore:sign-in
 describe('SESSION_LIFETIME_DAYS', () => {
   const env = { ...RAW, WEB_ORIGIN: 'http://localhost:5173' }
