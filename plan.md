@@ -753,6 +753,8 @@ AWS account runs as before, its mail in the log. The rule stays free to change: 
 
    **Done:** all of it, in one pull request.
 
+**Released as 1.8.0 (2026-12-26):** real email through Amazon SES. The tag publishes it to npm.
+
 Deploying, which was next, waits.
 
 ## Prumo's leftovers
