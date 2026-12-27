@@ -49,6 +49,8 @@ const envSchema = z.object({
   // How long a session lives past its last refresh, in days. A product decision: a bank wants hours, a social app months.
   SESSION_LIFETIME_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   // lore:end-sign-in
+  // What the first API sends to call this one; unset, all of /api but health answers 404. // lore:basic-api
+  SERVICE_TOKEN: z.string().min(32).optional(), // lore:basic-api
   // lore:code-sign-in
   // For store review only: `destination:code` pairs, comma-separated, each address signing in with its fixed code
   // after asking for one, within the usual attempts. Unset, nobody can.

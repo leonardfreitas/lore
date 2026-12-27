@@ -207,7 +207,9 @@ describe('a basic API', () => {
   it('goes without sign-in and all that rests on it, keeping the languages and the tenancy', () => {
     const basic = withoutSignIn(everyFeature)
 
+    expect(everyFeature['basic-api']).toBe(false)
     expect(FEATURE_NAMES.filter((feature) => basic[feature])).toEqual([
+      'basic-api',
       'multi-language',
       'multi-tenant',
     ])
@@ -242,6 +244,34 @@ describe('a basic API', () => {
     expect(text).not.toMatch(
       /@\/domain\/(auth|users)|\b[A-Z]\w*Schema\b|JWT_SECRET|WORKER_TOKEN|\/api\/auth/,
     )
+    // What a basic API has instead: the token its first API calls it with, registered before every route.
+    const app = await readFile(join(api, 'src/infra/http/app.ts'), 'utf8')
+
+    expect(app).toContain(
+      "import { registerServiceToken } from '@/infra/http/hooks/service-token.hook'\n",
+    )
+    expect(app).toContain('\n  registerServiceToken(app, env.SERVICE_TOKEN)\n')
+    expect(existsSync(join(api, 'test/infra/http/hooks/service-token.hook.spec.ts'))).toBe(true)
+    expect(await readFile(join(api, 'src/infra/config/env.ts'), 'utf8')).toContain(
+      '  SERVICE_TOKEN: z.string().min(32).optional(),\n',
+    )
+  })
+
+  it('leaves the first API without the token a basic API is called with', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'lore-first-'))
+    const api = join(root, 'api')
+
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
+    await copyTemplate(templates, 'api', api)
+    await applyFeatures(api, 'api', everyFeature)
+
+    expect(existsSync(join(api, 'src/infra/http/hooks/service-token.hook.ts'))).toBe(false)
+    expect(existsSync(join(api, 'src/infra/http/bearer.ts'))).toBe(true)
+    for (const file of ['src/infra/http/app.ts', 'src/infra/config/env.ts', '.env.example']) {
+      expect(await readFile(join(api, file), 'utf8')).not.toMatch(
+        /SERVICE_TOKEN|registerServiceToken/,
+      )
+    }
   })
 })
 

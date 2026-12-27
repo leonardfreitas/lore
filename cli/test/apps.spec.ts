@@ -78,6 +78,19 @@ describe('validateApps', () => {
       validateApps([...defaultApps(['mobile']), { name: 'driver', type: 'mobile' }], 'acme'),
     ).toThrow('A workspace holds one mobile')
   })
+
+  it("refuses a basic API whose name the first API's .env already holds a key of", () => {
+    const first: App = { name: 'core', type: 'api' }
+
+    for (const name of ['api', 'worker', 'database']) {
+      expect(() => validateApps([first, { name, type: 'api' }], 'acme')).toThrow(
+        `${name.toUpperCase()}_URL and ${name.toUpperCase()}_TOKEN`,
+      )
+    }
+    expect(() =>
+      validateApps([first, { name: 'billing-reports', type: 'api' }], 'acme'),
+    ).not.toThrow()
+  })
 })
 
 describe('portOf', () => {

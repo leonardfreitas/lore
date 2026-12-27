@@ -353,7 +353,7 @@ describe('the ports check with apps named on purpose', () => {
 
     await writeFile(
       join(root, 'apps/server/.env'),
-      `PORT=${API}\nAPI_URL=http://localhost:${API}\nWEB_ORIGIN=http://localhost:${WEB},http://localhost:${BACKOFFICE}\n`,
+      `PORT=${API}\nAPI_URL=http://localhost:${API}\nWEB_ORIGIN=http://localhost:${WEB},http://localhost:${BACKOFFICE}\nBILLING_URL=http://localhost:${BILLING}\n`,
     )
     await writeFile(
       join(root, 'apps/web/.env'),
@@ -432,5 +432,7 @@ describe('the ports check with apps named on purpose', () => {
     )
     expect(await env('apps/server/.env')).toContain(`API_URL=http://localhost:${API}\n`)
     expect(await env('apps/web/.env')).toContain(`VITE_API_URL=http://localhost:${API}\n`)
+    // The first API reaches it where it answers now.
+    expect(await env('apps/server/.env')).toContain(`BILLING_URL=http://localhost:${moved}\n`)
   })
 })

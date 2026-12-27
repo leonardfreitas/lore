@@ -315,6 +315,14 @@ export function appNameProblem(name: string, others: App[], project: string): st
   return undefined
 }
 
+// The first API reaches each basic API by `<NAME>_URL` and `<NAME>_TOKEN`, after its folder.
+export function envPrefix(name: string): string {
+  return name.toUpperCase().replaceAll('-', '_')
+}
+
+// What the first API's .env already names as its own, which a basic API called so would write over.
+const TAKEN_PREFIXES = ['API', 'DATABASE', 'WORKER']
+
 export function validateApps(apps: App[], project: string): void {
   apps.forEach((app, index) => {
     const problem = appNameProblem(app.name, apps.slice(0, index), project)
@@ -323,6 +331,17 @@ export function validateApps(apps: App[], project: string): void {
       throw new CliError('invalid_app', `Invalid app name "${app.name}". ${problem}`)
     }
   })
+
+  for (const api of appsOfType(apps, 'api').slice(1)) {
+    const prefix = envPrefix(api.name)
+
+    if (TAKEN_PREFIXES.includes(prefix)) {
+      throw new CliError(
+        'invalid_app',
+        `Invalid app name "${api.name}". The first API reaches a basic API by ${prefix}_URL and ${prefix}_TOKEN, and its .env already holds a ${prefix}_ key of its own.`,
+      )
+    }
+  }
 
   for (const type of TYPES.filter((each) => !REPEATABLE.includes(each))) {
     if (appsOfType(apps, type).length > 1) {

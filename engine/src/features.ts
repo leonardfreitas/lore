@@ -9,6 +9,7 @@ import { setJsonc } from './jsonc.ts'
 // `// lore:<feature>` cut, READMEs included. A feature a template does not list has nothing to cut there.
 export const FEATURE_NAMES = [
   'sign-in',
+  'basic-api',
   'mcp',
   'password',
   'email-code',
@@ -64,6 +65,8 @@ export function enabledFor(answers: {
   return {
     // Every project's first API signs people in; only a basic API, after it, goes without (withoutSignIn).
     'sign-in': true,
+    // What only a basic API has instead: the token its first API calls it with.
+    'basic-api': false,
     mcp: answers.mcp,
     password: answers.signIn.includes('password'),
     'email-code': emailCode,
@@ -90,14 +93,21 @@ export function enabledFor(answers: {
   }
 }
 
-// What rests on signing in: every feature but the languages and the tenancy, which stay the project's.
+// What rests on signing in: every feature but the languages and the tenancy, which stay the project's, and what a
+// basic API has instead.
 const RESTS_ON_SIGN_IN = FEATURE_NAMES.filter(
-  (feature) => !['multi-language', 'single-language', 'multi-tenant'].includes(feature),
+  (feature) =>
+    !['basic-api', 'multi-language', 'single-language', 'multi-tenant'].includes(feature),
 )
 
-// A basic API, an API after a project's first: the template with sign-in cut, and everything that rests on it.
+// A basic API, an API after a project's first: the template with sign-in cut, and everything that rests on it, and
+// the token its first API calls it with in their place.
 export function withoutSignIn(enabled: Enabled): Enabled {
-  return { ...enabled, ...Object.fromEntries(RESTS_ON_SIGN_IN.map((feature) => [feature, false])) }
+  return {
+    ...enabled,
+    ...Object.fromEntries(RESTS_ON_SIGN_IN.map((feature) => [feature, false])),
+    'basic-api': true,
+  }
 }
 
 // What one app of the project receives: the project's features, but an API after the first is a basic API.
@@ -164,6 +174,17 @@ export const FEATURES: Record<Feature, Spec> = {
   },
   // The API's MCP is its server and the OAuth authorization server that issues its tokens, with the table that
   // holds an authorization in a migration of its own, so a project without MCP never creates it.
+  // Only a basic API's: the hook that answers 404 under /api without SERVICE_TOKEN. What registers it is written in
+  // the template commented out, as a project of one language's part is, and a basic API receives it as code.
+  'basic-api': {
+    files: {
+      api: [
+        'src/infra/http/hooks/service-token.hook.ts',
+        'test/infra/http/hooks/service-token.hook.spec.ts',
+      ],
+    },
+    dependencies: {},
+  },
   mcp: {
     files: {
       api: [
@@ -701,21 +722,22 @@ export function cutFeature(text: string, feature: string, keep: boolean, file = 
 const KEEP_MEMBERS =
   /^[ \t]*\/\/ biome-ignore format: one member a line, so cutting a feature cuts its own\n/gm
 
-// What a project of one language has instead of a languages' part is written in the template commented out, so the
-// template still compiles; such a project receives it as code.
-const SINGLE_START = /^\s*(\/\/ lore:single-language|\{\/\* lore:single-language \*\/\})$/
-const SINGLE_END = /^\s*(\/\/ lore:end-single-language|\{\/\* lore:end-single-language \*\/\})$/
+// What a project of one language has instead of a languages' part, and what a basic API has instead of sign-in, is
+// written in the template commented out, so the template still compiles; such a project receives it as code.
+const DORMANT = ['single-language', 'basic-api'] as const
 const MARKER = /^\s*(\/\/ lore:[\w-]+|\{\/\* lore:[\w-]+ \*\/\})$/
 
-export function openSingleLanguage(text: string): string {
+export function openDormant(text: string, feature: (typeof DORMANT)[number]): string {
+  const start = new RegExp(`^\\s*(// lore:${feature}|\\{/\\* lore:${feature} \\*/\\})$`)
+  const end = new RegExp(`^\\s*(// lore:end-${feature}|\\{/\\* lore:end-${feature} \\*/\\})$`)
   let inBlock = false
 
   return text
     .split('\n')
     .map((line) => {
-      if (SINGLE_START.test(line)) {
+      if (start.test(line)) {
         inBlock = true
-      } else if (SINGLE_END.test(line)) {
+      } else if (end.test(line)) {
         inBlock = false
       } else if (inBlock && !MARKER.test(line)) {
         return line.replace(/^(\s*)\/\/ ?/, '$1').replace(/^(\s*)\{\/\* (.*) \*\/\}$/, '$1$2')
@@ -813,11 +835,10 @@ export async function applyFeatures(
 
     const text = await readFile(source, 'utf8')
     const code = /\.(tsx?|astro|js)$/.test(source)
-    const cut = cutFeatures(
-      code && enabled['single-language'] ? openSingleLanguage(text) : text,
-      enabled,
-      source,
-    )
+    const opened = code
+      ? DORMANT.filter((feature) => enabled[feature]).reduce(openDormant, text)
+      : text
+    const cut = cutFeatures(opened, enabled, source)
 
     if (dropped.some((dependency) => cut.includes(`'${dependency}`))) {
       throw new Error(`${source} still imports a package that was removed, outside its marker`)

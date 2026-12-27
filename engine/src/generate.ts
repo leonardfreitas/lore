@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { type App, appDirectory, appsOf, appsOfType, templateOf } from './apps.ts'
+import { type App, appDirectory, appsOf, appsOfType, envPrefix, templateOf } from './apps.ts'
 import { type ChildOutput, spawnCommand } from './command.ts'
 import { type AppType, composeWorkspace, copyTemplate, type Templates } from './compose.ts'
 import { type Answers, type Knowledge, writeContext } from './context.ts'
@@ -60,15 +60,19 @@ export async function writeLocalEnv(app: string, type: AppType): Promise<void> {
 
   let env = await readFile(example, 'utf8')
 
-  // A basic API signs nobody in, and has no secret to draw.
+  // The first API draws the secret its tokens are signed with, and a basic API the token its first API calls it with:
+  // each example carries only its own.
   if (type === 'api') {
-    env = env.replace(SECRET_LINE, `JWT_SECRET=${randomBytes(32).toString('base64url')}`)
+    env = env
+      .replace(SECRET_LINE, `JWT_SECRET=${randomBytes(32).toString('base64url')}`)
+      .replace(SERVICE_TOKEN_LINE, `SERVICE_TOKEN=${randomBytes(32).toString('base64url')}`)
   }
 
   await writeFile(join(app, '.env'), env)
 }
 
-const WORKER_TOKEN_SAMPLE = 'replace-this-with-at-least-32-characters'
+const SERVICE_TOKEN_LINE = /^SERVICE_TOKEN=(.*)$/m
+const TOKEN_SAMPLE = 'replace-this-with-at-least-32-characters'
 const COMMENTED_WORKER_TOKEN = /^# WORKER_TOKEN=.*$/m
 const WORKER_TOKEN_LINE = /^WORKER_TOKEN=(.*)$/m
 
@@ -85,7 +89,7 @@ export async function shareWorkerToken(api: string, workers: string[]): Promise<
     if (!COMMENTED_WORKER_TOKEN.test(text)) {
       throw new Error(`${example} no longer carries a WORKER_TOKEN line`)
     }
-    return text.replace(COMMENTED_WORKER_TOKEN, `WORKER_TOKEN=${WORKER_TOKEN_SAMPLE}`)
+    return text.replace(COMMENTED_WORKER_TOKEN, `WORKER_TOKEN=${TOKEN_SAMPLE}`)
   })
 
   const env = join(api, '.env')
@@ -93,9 +97,7 @@ export async function shareWorkerToken(api: string, workers: string[]): Promise<
     ? WORKER_TOKEN_LINE.exec(await readFile(env, 'utf8'))?.[1]
     : undefined
   const token =
-    held !== undefined && held !== WORKER_TOKEN_SAMPLE
-      ? held
-      : randomBytes(32).toString('base64url')
+    held !== undefined && held !== TOKEN_SAMPLE ? held : randomBytes(32).toString('base64url')
 
   for (const file of [env, ...workers.map((worker) => join(worker, '.env'))]) {
     if (!existsSync(file)) {
@@ -109,6 +111,44 @@ export async function shareWorkerToken(api: string, workers: string[]): Promise<
             .replace(COMMENTED_WORKER_TOKEN, `WORKER_TOKEN=${token}`)
         : `${text.trimEnd()}\nWORKER_TOKEN=${token}\n`,
     )
+  }
+}
+
+// The first API reaches a basic API by its address and its SERVICE_TOKEN (.lore/features/apis/api/wiring.md): its
+// example names both, with a sample token, and its .env holds the one the basic API's .env drew.
+export async function wireBasicApi(first: string, basic: string, name: string): Promise<void> {
+  const prefix = envPrefix(name)
+  const held = await readFile(join(basic, '.env'), 'utf8')
+  const port = /^PORT=(.*)$/m.exec(held)?.[1]
+  const token = SERVICE_TOKEN_LINE.exec(held)?.[1]
+
+  if (port === undefined || token === undefined) {
+    throw new Error(`${join(basic, '.env')} no longer carries a PORT and a SERVICE_TOKEN line`)
+  }
+
+  for (const [file, value] of [
+    ['.env.example', TOKEN_SAMPLE],
+    ['.env', token],
+  ] as const) {
+    const path = join(first, file)
+
+    if (!existsSync(path)) {
+      continue
+    }
+
+    await rewrite(path, (text) => {
+      const lines = { URL: `http://localhost:${port}`, TOKEN: value }
+
+      if (new RegExp(`^${prefix}_URL=`, 'm').test(text)) {
+        return Object.entries(lines).reduce(
+          (current, [key, line]) =>
+            current.replace(new RegExp(`^${prefix}_${key}=.*$`, 'm'), `${prefix}_${key}=${line}`),
+          text,
+        )
+      }
+
+      return `${text.trimEnd()}\n\n# How this API calls ${name}: its address, and the SERVICE_TOKEN ${name}'s .env holds.\n${prefix}_URL=${lines.URL}\n${prefix}_TOKEN=${lines.TOKEN}\n`
+    })
   }
 }
 
@@ -286,8 +326,14 @@ async function write({
       await nameMobileApp(at(mobile), answers.name)
     }
 
-    const [api] = appsOfType(apps, 'api')
+    const [api, ...basics] = appsOfType(apps, 'api')
     const workers = appsOfType(apps, 'worker')
+
+    if (api !== undefined) {
+      for (const basic of basics) {
+        await wireBasicApi(at(api), at(basic), basic.name)
+      }
+    }
 
     if (api !== undefined && workers.length > 0) {
       await shareWorkerToken(at(api), workers.map(at))

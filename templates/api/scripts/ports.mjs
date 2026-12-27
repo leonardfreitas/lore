@@ -322,6 +322,17 @@ function movePort(app, from, port) {
       }
     }
   }
+
+  // The first API reaches each basic API by <NAME>_URL, after the basic API's folder.
+  if (app.template === 'api') {
+    const key = `${app.name.toUpperCase().replaceAll('-', '_')}_URL`
+
+    for (const other of apps.filter((each) => each.template === 'api')) {
+      if (envValue(readEnv(other.directory), key) === before) {
+        writeEnvValue(other.directory, key, after)
+      }
+    }
+  }
 }
 
 async function settle(app) {

@@ -723,9 +723,14 @@ after a publish through it, due by 2026-12-20, and 1.5.0's tag found its version
       feature of its own, `features/apis/api/wiring.md`, which ships only to a workspace of more than one API (and
       arrives with `lore add`), so a company may replace it. That no app reads another's database is a line of
       `base/monorepo/dependencies.md`, which no company replaces.
-   5. The guard in the template: a basic API born with the hook that answers 404 without `SERVICE_TOKEN`, health and
-      readiness left open, and its tests; the engine writes the token into the basic API's `.env` and the pair
-      `<NAME>_URL` and `<NAME>_TOKEN` into the first API's. Then `wiring.md` names those tests as its enforcement.
+   5. **Done:** the guard in the template. A basic API is born with `service-token.hook.ts`, which answers 404 under
+      `/api` without `SERVICE_TOKEN` (health, and the documentation development serves, stay open), read from the
+      route matched, and its tests; a feature of its own, `basic-api`, the opposite of sign-in, whose registration in
+      `app.ts` is written commented out and opened, as a project of one language's part is. The worker's routes and
+      the guard compare a token through one `bearer.ts`. `lore new` and `lore add` draw each basic API's token into its
+      `.env` and write `<NAME>_URL` and `<NAME>_TOKEN` into the first API's, with a sample token in its example; an API
+      after the first may not be named `api`, `database` or `worker`, whose keys the first API's `.env` holds, and
+      `ports.mjs` moves `<NAME>_URL` with the basic API's port. `wiring.md` names the tests as its enforcement.
 
 Deploying and sending real email, which were next, wait.
 
