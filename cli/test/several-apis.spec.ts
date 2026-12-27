@@ -82,6 +82,30 @@ describe('a workspace of several APIs', () => {
     )
   })
 
+  it('gives each basic API a token of its own, which the first API holds beside its address', async () => {
+    const target = await workspace()
+    const api = join(target, 'apps/api')
+    const billing = join(target, 'apps/billing')
+    const token = envLine(await read(join(billing, '.env')), 'SERVICE_TOKEN')
+
+    expect(token).toMatch(/^[\w-]{43}$/)
+    expect(envLine(await read(join(billing, '.env.example')), 'SERVICE_TOKEN')).toBe(
+      'replace-this-with-at-least-32-characters',
+    )
+    expect(envLine(await read(join(api, '.env')), 'BILLING_TOKEN')).toBe(token)
+    expect(envLine(await read(join(api, '.env')), 'BILLING_URL')).toBe('http://localhost:3001')
+    expect(envLine(await read(join(api, '.env.example')), 'BILLING_TOKEN')).toBe(
+      'replace-this-with-at-least-32-characters',
+    )
+    expect(envLine(await read(join(api, '.env.example')), 'SERVICE_TOKEN')).toBeUndefined()
+    expect(existsSync(join(api, 'src/infra/http/hooks/service-token.hook.ts'))).toBe(false)
+    expect(existsSync(join(billing, 'src/infra/http/hooks/service-token.hook.ts'))).toBe(true)
+    // Neither a client nor a worker learns where a basic API is.
+    for (const app of ['web', 'jobs']) {
+      expect(await read(join(target, 'apps', app, '.env'))).not.toContain('BILLING_')
+    }
+  })
+
   it('adds another basic API on the next free ports, and lore db finds the API it is run in', async () => {
     const target = await workspace()
     const added = await addApp({
@@ -97,6 +121,12 @@ describe('a workspace of several APIs', () => {
 
     expect(added.port).toBe(3002)
     expect(envLine(env, 'POSTGRES_PORT')).toBe('5434')
+    expect(envLine(await read(join(target, 'apps/api/.env')), 'REPORTS_URL')).toBe(
+      'http://localhost:3002',
+    )
+    expect(envLine(await read(join(target, 'apps/api/.env')), 'REPORTS_TOKEN')).toBe(
+      envLine(await read(join(reports, '.env')), 'SERVICE_TOKEN'),
+    )
     expect(existsSync(join(reports, 'src/domain/auth'))).toBe(false)
     expect(await read(join(reports, 'docker-compose.yml'))).toMatch(/^name: acme-reports$/m)
     expect((await json(join(target, 'package.json'))).scripts.dev).toContain(

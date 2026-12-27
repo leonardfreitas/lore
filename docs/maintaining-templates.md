@@ -66,6 +66,11 @@ So what in the template rests on signing in is marked `// lore:sign-in`, a line 
 in `engine/src/features.ts`, and a change to the API is proved without it too: generate a workspace with
 `--app billing=api` and verify it, as the CI's `several-apis` entry does.
 
+What only a basic API has, the hook that answers 404 under `/api` without `SERVICE_TOKEN`, is listed under `basic-api`
+or marked `// lore:basic-api`, as the opposite of sign-in. What registers it in `app.ts` is written commented out in a
+`// lore:basic-api` block, as a project of one language's part is, so the first API and the template itself start
+without it; a basic API receives it as code.
+
 ## One language or several
 
 Every template is written for several languages: each word a person reads comes from `src/i18n/messages/`. A project

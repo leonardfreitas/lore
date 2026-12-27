@@ -35,6 +35,9 @@ import { registerAuthHook } from '@/infra/http/hooks/auth.hook' // lore:sign-in
 import { registerLocale } from '@/infra/http/hooks/locale.hook' // lore:multi-language
 import { registerOriginCheck } from '@/infra/http/hooks/origin.hook' // lore:sign-in
 import { registerRequestContext } from '@/infra/http/hooks/request-context.hook'
+// lore:basic-api
+// import { registerServiceToken } from '@/infra/http/hooks/service-token.hook'
+// lore:end-basic-api
 
 const DOCS = '/api/docs'
 const VERSIONED = '/api/v'
@@ -118,6 +121,11 @@ export async function buildApp(container: DependencyContainer): Promise<FastifyI
   if (env.NODE_ENV !== 'production') {
     await registerDocs(app)
   }
+
+  // lore:basic-api
+  // // Only the project's first API calls this one: before every route, so none is left open.
+  // registerServiceToken(app, env.SERVICE_TOKEN)
+  // lore:end-basic-api
 
   // lore:sign-in
   registerAuthHook(app)

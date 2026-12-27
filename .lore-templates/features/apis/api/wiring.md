@@ -8,7 +8,7 @@ sign-in. No client calls one, and no worker: a worker that needs a basic API cal
 
 Give each basic API a token of its own, `SERVICE_TOKEN`. Admit a request under its `/api` only with
 `Authorization: Bearer <SERVICE_TOKEN>`, compared in constant time, and answer 404 otherwise, the basic API without a
-`SERVICE_TOKEN` included. Health and readiness stay open. The first API holds each basic API's address and token as
+`SERVICE_TOKEN` included. Health and readiness stay open, and so does the documentation development serves. The first API holds each basic API's address and token as
 `<NAME>_URL` and `<NAME>_TOKEN`, after the basic API's folder: `BILLING_URL` and `BILLING_TOKEN` for `apps/billing`.
 
 Give a basic API no session and no person. The first API checks the session, then sends what a route needs as data
@@ -34,7 +34,9 @@ with a notion of "the current person" would be halfway to a sign-in of its own.
 
 ## Applies to
 
-Every basic API, and the code of the first API that calls one: its port, its adapter and its configuration.
+Every basic API, whose `src/infra/http/hooks/service-token.hook.ts` holds the token, and the code of the first API
+that calls one: its port, its adapter and its configuration. `lore new` and `lore add` write each basic API's token
+into its `.env`, and the same one, beside its address, into the first API's.
 
 ## Examples
 
@@ -49,5 +51,8 @@ Every basic API, and the code of the first API that calls one: its port, its ada
 
 ## Enforcement
 
-**Review only.** That no client or worker holds a basic API's address or token, that every route of a basic API
-sits behind its token, and that a basic API takes no person from a header.
+**Tests.** `service-token.hook.spec.ts` lets the token in, answers 404 without it, with another one and when the API
+has none, and leaves health open. The hook guards every route under `/api`, the ones written later included.
+
+**Review only.** That no client or worker holds a basic API's address or token, and that a basic API takes no person
+from a header.

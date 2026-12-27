@@ -53,7 +53,8 @@ the pre-commit hook. What a preset leaves out is answered with every feature, so
 away. Without presets it generates each template the company changes, alone and with every feature: a worker beside
 an API, and `workspace` as an API and a web app. When the company changes the `api` template, it also generates a
 workspace with a basic API after the first, since the company's files reach an API with sign-in cut too: what in them
-rests on signing in is marked `// lore:sign-in` to `// lore:end-sign-in`. A project that fails is kept, and the command names where. It needs
+rests on signing in is marked `// lore:sign-in` to `// lore:end-sign-in`, and what only a basic API has, its token,
+`// lore:basic-api`. A project that fails is kept, and the command names where. It needs
 `pnpm` and Docker, and the ports 3000, 4173 and 5432 free, or `LORE_DB_PORT` for the database.
 
 ## A decision

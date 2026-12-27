@@ -43,6 +43,7 @@ import {
   settleMobileScheme,
   shareWorkerToken,
   watchInterrupt,
+  wireBasicApi,
   writeLocalEnv,
 } from './generate.ts'
 import { readJsonc, setJsonc } from './jsonc.ts'
@@ -406,6 +407,14 @@ async function write({
       await journal.keep(join(at(api), file))
     }
     await shareWorkerToken(at(api), [directory])
+  }
+
+  // A new basic API is one more the first API reaches, by the address and the token its .env names.
+  if (app.type === 'api' && api !== undefined) {
+    for (const file of ['.env.example', '.env']) {
+      await journal.keep(join(at(api), file))
+    }
+    await wireBasicApi(at(api), directory, app.name)
   }
 
   const origin = `http://localhost:${port}`
